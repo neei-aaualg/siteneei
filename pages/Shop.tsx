@@ -263,7 +263,15 @@ export const Shop: React.FC = () => {
       })
       .catch((err) => {
         if (mounted) {
-          setError(err.message || 'Erro ao contactar o servidor.');
+          const msg = err.message || '';
+          if (msg.toLowerCase().includes('nenhuma campanha')) {
+            setCampaign(null);
+            setCampaignsList([]);
+            setSelectedProductCampaign(null);
+            setError(null);
+          } else {
+            setError(msg || 'Erro ao contactar o servidor.');
+          }
           setLoading(false);
         }
       });
@@ -758,28 +766,6 @@ export const Shop: React.FC = () => {
     );
   }
 
-  if (error || !campaign) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <div className="p-4 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-xl inline-block mb-4">
-          <AlertCircle size={36} />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
-          Merch Temporariamente Indisponível
-        </h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-6">
-          {error || 'Não existe nenhum artigo de merchandising ativo de momento.'}
-        </p>
-        <a
-          href="/"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-cyan-600 text-white font-medium hover:bg-cyan-700 transition-colors"
-        >
-          Voltar ao Início
-        </a>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#070e17] text-slate-900 dark:text-slate-100 transition-colors py-10 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
@@ -794,34 +780,40 @@ export const Shop: React.FC = () => {
             Informática da Universidade do Algarve.
           </p>
 
-          {/* Filtros de Categoria */}
+          {/* Filtros de Categoria ou Ação de Rastreio */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-8">
-            <button
-              type="button"
-              onClick={() => setActiveCategory('all')}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${activeCategory === 'all'
-                ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-cyan-500/50'
-                }`}
-            >
-              Todos os Artigos ({products.length})
-            </button>
-            {availableCategories.map((cat) => (
-              <button
-                key={cat.name}
-                type="button"
-                onClick={() => setActiveCategory(cat.name)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${activeCategory.toLowerCase() === cat.name.toLowerCase()
-                  ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-cyan-500/50'
+            {products.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory('all')}
+                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                    activeCategory === 'all'
+                      ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-cyan-500/50'
                   }`}
-              >
-                {cat.name} ({cat.count})
-              </button>
-            ))}
+                >
+                  Todos os Artigos ({products.length})
+                </button>
+                {availableCategories.map((cat) => (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.name)}
+                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                      activeCategory.toLowerCase() === cat.name.toLowerCase()
+                        ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-cyan-500/50'
+                    }`}
+                  >
+                    {cat.name} ({cat.count})
+                  </button>
+                ))}
 
-            {/* Divisor subtil */}
-            <div className="hidden sm:block w-px h-6 bg-slate-200 dark:bg-slate-800 mx-1" />
+                {/* Divisor subtil */}
+                <div className="hidden sm:block w-px h-6 bg-slate-200 dark:bg-slate-800 mx-1" />
+              </>
+            )}
 
             {/* Botão de Ferramenta para Seguir Encomenda */}
             <button
@@ -839,6 +831,23 @@ export const Shop: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Mensagem de Erro de Conexão ou Servidor (se aplicável) */}
+        {error && (
+          <div className="mb-8 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-200">
+            <div className="flex items-center gap-3">
+              <AlertCircle size={20} className="shrink-0 text-amber-500" />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-100 font-bold text-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        )}
 
         {/* Banner de Modo de Teste Admin (ativado via SHOW_TEST_SHOP e acedido por admin) */}
         {isAdminPreview && (
@@ -864,7 +873,7 @@ export const Shop: React.FC = () => {
         )}
 
         {/* Alerta Informativo quando as Sweats estão Indisponíveis (SWEATS_AVAILABLE=false e não é admin) */}
-        {!sweatsAvailable && !isAdminPreview && (
+        {!sweatsAvailable && !isAdminPreview && products.length > 0 && (
           <div className="mb-8 p-5 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-purple-500/10 to-pink-500/10 border border-cyan-500/30 text-slate-800 dark:text-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-start sm:items-center gap-3.5">
               <div className="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-500 flex-shrink-0">
@@ -890,9 +899,82 @@ export const Shop: React.FC = () => {
           </div>
         )}
 
-        {/* Grelha de Artigos do Merch (Multi-Produto) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
-          {filteredProducts.map((prod) => {
+        {/* Grelha de Artigos do Merch (Multi-Produto) ou Ecrã de Sem Campanhas Ativas */}
+        {products.length === 0 ? (
+          <div className="max-w-2xl mx-auto my-8 p-8 sm:p-10 rounded-3xl bg-white dark:bg-[#0c1724] border border-slate-200 dark:border-cyan-950/80 shadow-xl text-center animate-in fade-in duration-200">
+            <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-500 flex items-center justify-center mx-auto mb-5 shadow-inner">
+              <Package size={32} />
+            </div>
+
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-3">
+              Nenhuma Campanha Ativa de Momento
+            </h2>
+            <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6 max-w-lg mx-auto">
+              De momento não se encontra nenhuma campanha de merchandise ou pré-encomenda aberta. Acompanha o nosso Instagram oficial para o anúncio dos próximos lançamentos e novidades!
+            </p>
+
+            {/* Caixa de destaque para Seguir Encomenda */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-cyan-900/40 mb-8 text-left sm:flex sm:items-center sm:justify-between gap-4">
+              <div className="mb-4 sm:mb-0">
+                <div className="flex items-center gap-2 text-cyan-700 dark:text-cyan-400 font-bold text-sm mb-1">
+                  <PackageSearch size={18} className="text-cyan-500" />
+                  <span>Já realizaste uma encomenda anteriormente?</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Podes consultar o estado da tua encomenda, dados de pagamento e levantamento no gabinete a qualquer altura com o teu código.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                id="btn-track-order-empty-state"
+                onClick={() => {
+                  setTrackerInitialId(activeOrderId || '');
+                  setIsTrackerOpen(true);
+                }}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold text-sm shadow-md hover:shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+              >
+                <PackageSearch size={16} />
+                <span>Seguir Encomenda</span>
+              </button>
+            </div>
+
+            {/* Ações adicionais */}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="https://instagram.com/neeiualg"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-500 hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+              >
+                <Instagram size={16} />
+                <span>@neeiualg</span>
+                <ExternalLink size={13} className="opacity-80" />
+              </a>
+
+              <a
+                href="/"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+              >
+                Voltar ao Início
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
+            {filteredProducts.length === 0 ? (
+              <div className="col-span-full py-12 text-center text-slate-500 dark:text-slate-400">
+                <p className="font-semibold text-base mb-2">Nenhum artigo encontrado nesta categoria.</p>
+                <button
+                  type="button"
+                  onClick={() => setActiveCategory('all')}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/10 transition-colors cursor-pointer"
+                >
+                  Ver todos os artigos ({products.length})
+                </button>
+              </div>
+            ) : (
+              filteredProducts.map((prod) => {
             const currentCardColor = previewColors[prod.id] || (prod.colors && prod.colors[0]) || '';
             const cardImage = (prod.colorImages && currentCardColor && prod.colorImages[currentCardColor]) || prod.imageUrl;
 
@@ -1164,11 +1246,12 @@ export const Shop: React.FC = () => {
                 </div>
               </div>
             );
-          })}
+          }))}
         </div>
+        )}
 
         {/* Modal / Ecrã de Checkout (Pré-encomenda da Sweat) */}
-        {isCheckoutOpen && (
+        {isCheckoutOpen && activeCampaign && (
           <Portal>
             <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
               <div className="bg-white dark:bg-[#0c1724] border border-slate-200 dark:border-cyan-900/60 rounded-3xl max-w-xl w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col shadow-2xl relative my-auto animate-in fade-in zoom-in-95 duration-200 overflow-hidden">

@@ -43,6 +43,15 @@ export async function fetchShopCampaign(options?: {
     );
   }
   if (!res.ok) {
+    if (res.status === 404) {
+      return {
+        campaign: null,
+        campaigns: [],
+        sweatsAvailable: false,
+        isSandbox: false,
+        isAdminPreview: Boolean(options?.adminPreview),
+      };
+    }
     const errorData = await res.json().catch(() => ({}));
     throw new Error(errorData.error || 'Erro ao carregar a campanha de pré-encomenda.');
   }
