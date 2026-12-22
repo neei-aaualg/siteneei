@@ -64,13 +64,17 @@ async function syncPendingChurrascoOrdersWithStripe() {
     const stripe = getStripeClient();
     if (!stripe || isStripeSandbox()) return;
 
-    const pendingOrders = db.prepare(`
+    const pendingOrders = db
+      .prepare(
+        `
       SELECT id, student_email, student_name, payment_ref
       FROM churrasco_orders
       WHERE payment_status = 'pending'
       ORDER BY created_at DESC
       LIMIT 20
-    `).all();
+    `
+      )
+      .all();
 
     if (!pendingOrders || pendingOrders.length === 0) return;
 
@@ -83,14 +87,23 @@ async function syncPendingChurrascoOrdersWithStripe() {
           if (s && s.payment_status === 'paid') {
             const confirmed = confirmChurrascoOrderPayment(pending.id, s.payment_intent || s.id);
             if (!confirmed.email_sent) {
-              sendChurrascoTicketEmail(confirmed).catch(() => { });
+              sendChurrascoTicketEmail(confirmed).catch(() => {});
             }
-            console.log(`[CHURRASCO SYNC] Pedido ${pending.id} confirmado como PAGO via Stripe Checkout (${s.id})`);
+            console.log(
+              `[CHURRASCO SYNC] Pedido ${pending.id} confirmado como PAGO via Stripe Checkout (${s.id})`
+            );
             continue;
-          } else if (s && (s.status === 'expired' || (s.status === 'complete' && s.payment_status === 'unpaid'))) {
+          } else if (
+            s &&
+            (s.status === 'expired' || (s.status === 'complete' && s.payment_status === 'unpaid'))
+          ) {
             // Sessão expirada ou fechada sem pagamento
-            db.prepare("UPDATE churrasco_orders SET payment_status = 'cancelled' WHERE id = ?").run(pending.id);
-            console.log(`[CHURRASCO SYNC] Pedido ${pending.id} cancelado/expirado na Stripe (${s.status})`);
+            db.prepare("UPDATE churrasco_orders SET payment_status = 'cancelled' WHERE id = ?").run(
+              pending.id
+            );
+            console.log(
+              `[CHURRASCO SYNC] Pedido ${pending.id} cancelado/expirado na Stripe (${s.status})`
+            );
             continue;
           }
         } catch {
@@ -118,24 +131,31 @@ async function syncPendingChurrascoOrdersWithStripe() {
       );
 
       if (match && match.payment_status === 'paid') {
-        const confirmed = confirmChurrascoOrderPayment(pending.id, match.payment_intent || match.id);
+        const confirmed = confirmChurrascoOrderPayment(
+          pending.id,
+          match.payment_intent || match.id
+        );
         if (!confirmed.email_sent) {
-          sendChurrascoTicketEmail(confirmed).catch(() => { });
+          sendChurrascoTicketEmail(confirmed).catch(() => {});
         }
-        console.log(`[CHURRASCO SYNC] Pedido ${pending.id} confirmado como PAGO via Stripe Checkout (${match.id})`);
+        console.log(
+          `[CHURRASCO SYNC] Pedido ${pending.id} confirmado como PAGO via Stripe Checkout (${match.id})`
+        );
       }
     }
 
     // Limpeza de pendentes abandonados com mais de 2 horas
     try {
-      db.prepare(`
+      db.prepare(
+        `
         UPDATE churrasco_orders
         SET payment_status = 'cancelled'
         WHERE payment_status = 'pending'
           AND is_admin_created != 1
           AND datetime(created_at) < datetime('now', '-2 hours')
-      `).run();
-    } catch { }
+      `
+      ).run();
+    } catch {}
   } catch (err) {
     console.warn('[CHURRASCO SYNC WARN] Falha ao sincronizar pedidos pendentes:', err.message);
   }
@@ -156,7 +176,9 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
 
   // 1. Mutex em memória para interceptar chamadas concorrentes instantâneas no mesmo processo
   if (!force && inFlightEmailSends.has(orderId)) {
-    console.log(`[CHURRASCO EMAIL] Envio já em curso para o pedido ${orderId}, ignorando chamada concorrente.`);
+    console.log(
+      `[CHURRASCO EMAIL] Envio já em curso para o pedido ${orderId}, ignorando chamada concorrente.`
+    );
     return { success: true, skipped: true, reason: 'in-flight' };
   }
 
@@ -164,7 +186,9 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
   if (!force) {
     const claimed = claimChurrascoOrderEmail(orderId);
     if (!claimed) {
-      console.log(`[CHURRASCO EMAIL] Email de confirmação já enviado anteriormente para o pedido ${orderId}, ignorando envio duplicado.`);
+      console.log(
+        `[CHURRASCO EMAIL] Email de confirmação já enviado anteriormente para o pedido ${orderId}, ignorando envio duplicado.`
+      );
       return { success: true, skipped: true, reason: 'already_sent' };
     }
   }
@@ -179,7 +203,9 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
       return { success: false, error: 'Email do estudante em falta' };
     }
 
-    const fromAddress = process.env.SMTP_FROM || 'NEEI - Núcleo de Estudantes de Engenharia Informática <neei@aaualg.pt>';
+    const fromAddress =
+      process.env.SMTP_FROM ||
+      'NEEI - Núcleo de Estudantes de Engenharia Informática <neei@aaualg.pt>';
     const subject = `🍖 O teu Passe para o Churrasco NEEI está Confirmado! (Código: ${order.ticket_code})`;
 
     // Gerar imagem do QR Code em buffer para envio como anexo inline (CID)
@@ -223,11 +249,15 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
 
           <div style="background: #fff7ed; border: 2px dashed #f97316; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
             <span style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #ea580c; letter-spacing: 1px;">O teu Código QR de Acesso</span>
-            ${qrBuffer ? `
+            ${
+              qrBuffer
+                ? `
             <div style="margin: 16px auto; width: 200px; height: 200px; padding: 8px; background: #ffffff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border: 1px solid #fed7aa;">
               <img src="cid:ticket-qr-code" alt="QR Code Bilhete ${order.ticket_code}" width="200" height="200" style="display: block; width: 100%; height: auto;" />
             </div>
-            ` : ''}
+            `
+                : ''
+            }
             <div style="font-size: 30px; font-weight: 800; color: #9a3412; letter-spacing: 2px; margin: 8px 0; font-family: monospace;">
               ${order.ticket_code}
             </div>
@@ -258,14 +288,19 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
       html,
       attachments,
     });
-    console.log(`[CHURRASCO EMAIL] Bilhete enviado com sucesso para ${studentEmail} (${order.ticket_code}) com QR Code`);
+    console.log(
+      `[CHURRASCO EMAIL] Bilhete enviado com sucesso para ${studentEmail} (${order.ticket_code}) com QR Code`
+    );
     return { success: true, qrGenerated: Boolean(qrBuffer) };
   } catch (err) {
-    console.warn(`[CHURRASCO EMAIL WARN] Falha ao enviar email do bilhete para ${order.student_email}:`, err.message);
+    console.warn(
+      `[CHURRASCO EMAIL WARN] Falha ao enviar email do bilhete para ${order.student_email}:`,
+      err.message
+    );
     if (!force) {
       try {
         releaseChurrascoOrderEmail(orderId);
-      } catch (_) { }
+      } catch (_) {}
     }
     return { success: false, error: err.message };
   } finally {
@@ -314,7 +349,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
       if (isStripeSandbox()) {
         const confirmed = confirmChurrascoOrderPayment(order.id, `sandbox_${Date.now()}`);
         if (!confirmed.email_sent) {
-          sendChurrascoTicketEmail(confirmed).catch(() => { });
+          sendChurrascoTicketEmail(confirmed).catch(() => {});
         }
         return sendJson(res, 201, {
           success: true,
@@ -356,7 +391,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
             sessionResult.sessionId,
             order.id
           );
-        } catch { }
+        } catch {}
       }
 
       return sendJson(res, 201, {
@@ -423,7 +458,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
 
       if (order.payment_status === 'paid') {
         if (!order.email_sent) {
-          sendChurrascoTicketEmail(order).catch(() => { });
+          sendChurrascoTicketEmail(order).catch(() => {});
         }
         return sendJson(res, 200, { success: true, order });
       }
@@ -432,7 +467,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
       if (isStripeSandbox()) {
         order = confirmChurrascoOrderPayment(orderId, sessionId || `sandbox_confirm_${Date.now()}`);
         if (!order.email_sent) {
-          sendChurrascoTicketEmail(order).catch(() => { });
+          sendChurrascoTicketEmail(order).catch(() => {});
         }
         return sendJson(res, 200, { success: true, order });
       }
@@ -442,7 +477,12 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
         const stripe = getStripeClient();
         if (stripe) {
           let session = null;
-          const targetSessionId = sessionId && !sessionId.startsWith('{') ? sessionId : (order.payment_ref?.startsWith('cs_') ? order.payment_ref : null);
+          const targetSessionId =
+            sessionId && !sessionId.startsWith('{')
+              ? sessionId
+              : order.payment_ref?.startsWith('cs_')
+                ? order.payment_ref
+                : null;
           if (targetSessionId) {
             session = await stripe.checkout.sessions.retrieve(targetSessionId);
           } else {
@@ -459,7 +499,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
           if (session && session.payment_status === 'paid') {
             order = confirmChurrascoOrderPayment(orderId, session.payment_intent || session.id);
             if (!order.email_sent) {
-              sendChurrascoTicketEmail(order).catch(() => { });
+              sendChurrascoTicketEmail(order).catch(() => {});
             }
             return sendJson(res, 200, { success: true, order });
           }
@@ -503,7 +543,9 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
       req.method === 'GET'
     ) {
       if (!verifyBarStaffAuth(req)) {
-        return sendJson(res, 401, { error: 'Não autorizado. Introduz a senha do churrasco-admin.' });
+        return sendJson(res, 401, {
+          error: 'Não autorizado. Introduz a senha do churrasco-admin.',
+        });
       }
 
       const rawCode = (
@@ -558,7 +600,9 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
     // 7. POST /api/churrasco-admin/serve - Servir bebida ou bifana e abater do passe
     if (pathname === '/api/churrasco-admin/serve' && req.method === 'POST') {
       if (!verifyBarStaffAuth(req)) {
-        return sendJson(res, 401, { error: 'Não autorizado. Introduz a senha do churrasco-admin.' });
+        return sendJson(res, 401, {
+          error: 'Não autorizado. Introduz a senha do churrasco-admin.',
+        });
       }
 
       const body = await readJsonBody(req);
@@ -675,7 +719,7 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
       const body = await readJsonBody(req);
       const order = createAdminManualChurrascoOrder(body);
       if (order.student_email && order.student_email !== 'presencial@neei.pt') {
-        sendChurrascoTicketEmail(order).catch(() => { });
+        sendChurrascoTicketEmail(order).catch(() => {});
       }
 
       return sendJson(res, 201, {
@@ -690,7 +734,9 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
         return sendJson(res, 401, { error: 'Sessão de administração inválida ou expirada.' });
       }
 
-      const orderId = decodeURIComponent(pathname.replace('/api/admin/churrasco/order/', '')).trim();
+      const orderId = decodeURIComponent(
+        pathname.replace('/api/admin/churrasco/order/', '')
+      ).trim();
       const deleted = deleteChurrascoOrder(orderId);
       if (!deleted) {
         return sendJson(res, 404, { error: 'Bilhete não encontrado para eliminação.' });
@@ -703,12 +749,18 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
     }
 
     // 14. POST /api/admin/churrasco/order/:id/resend-email - Reenviar email do bilhete manualmente
-    if (pathname.startsWith('/api/admin/churrasco/order/') && pathname.endsWith('/resend-email') && req.method === 'POST') {
+    if (
+      pathname.startsWith('/api/admin/churrasco/order/') &&
+      pathname.endsWith('/resend-email') &&
+      req.method === 'POST'
+    ) {
       if (!verifyAdminToken(req)) {
         return sendJson(res, 401, { error: 'Sessão de administração inválida ou expirada.' });
       }
 
-      const orderId = decodeURIComponent(pathname.replace('/api/admin/churrasco/order/', '').replace('/resend-email', '')).trim();
+      const orderId = decodeURIComponent(
+        pathname.replace('/api/admin/churrasco/order/', '').replace('/resend-email', '')
+      ).trim();
       const order = getChurrascoOrderById(orderId);
       if (!order) {
         return sendJson(res, 404, { error: 'Bilhete não encontrado para reenvio de email.' });
@@ -716,7 +768,9 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
 
       const emailResult = await sendChurrascoTicketEmail(order, { force: true });
       if (!emailResult.success) {
-        return sendJson(res, 500, { error: emailResult.error || 'Falha ao reenviar email do bilhete.' });
+        return sendJson(res, 500, {
+          error: emailResult.error || 'Falha ao reenviar email do bilhete.',
+        });
       }
 
       return sendJson(res, 200, {

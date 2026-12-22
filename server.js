@@ -257,10 +257,23 @@ function serveStaticFile(req, res, filePath) {
     if (err || !stats.isFile()) {
       // Se for um pedido de asset estático (ex.: imagem, estilo, script), devolve 404 em vez de index.html
       const ext = path.extname(resolvedPath).toLowerCase();
-      const isStaticAssetType = [
-        '.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif', '.ico',
-        '.css', '.js', '.mjs', '.woff', '.woff2', '.ttf', '.json'
-      ].includes(ext) || resolvedPath.includes(path.join(BUILD_DIR, 'assets'));
+      const isStaticAssetType =
+        [
+          '.png',
+          '.jpg',
+          '.jpeg',
+          '.webp',
+          '.svg',
+          '.gif',
+          '.ico',
+          '.css',
+          '.js',
+          '.mjs',
+          '.woff',
+          '.woff2',
+          '.ttf',
+          '.json',
+        ].includes(ext) || resolvedPath.includes(path.join(BUILD_DIR, 'assets'));
 
       if (isStaticAssetType) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -290,7 +303,12 @@ function serveStaticFile(req, res, filePath) {
     const isImmutableAsset =
       resolvedPath.includes(path.join(BUILD_DIR, 'assets')) && (ext === '.js' || ext === '.css');
     const isImage =
-      ext === '.webp' || ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.svg' || ext === '.ico';
+      ext === '.webp' ||
+      ext === '.png' ||
+      ext === '.jpg' ||
+      ext === '.jpeg' ||
+      ext === '.svg' ||
+      ext === '.ico';
     const isStaticAsset = resolvedPath.includes(path.join(BUILD_DIR, 'assets')) || isImage;
 
     let cacheControl = 'no-cache';
@@ -373,10 +391,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // API Churrasco NEEI (Passes, Check-in & Administração)
-  if (
-    pathname.startsWith('/api/churrasco') ||
-    pathname.startsWith('/api/admin/churrasco')
-  ) {
+  if (pathname.startsWith('/api/churrasco') || pathname.startsWith('/api/admin/churrasco')) {
     const handled = await handleChurrascoApi(req, res, pathname, url.searchParams);
     if (handled !== false) return;
   }

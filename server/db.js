@@ -283,11 +283,12 @@ try {
 
 // Limpeza de encomendas de churrasco abandonadas ou canceladas
 try {
-  db.exec("DELETE FROM churrasco_orders WHERE payment_status = 'cancelled' OR (payment_status = 'pending' AND is_admin_created != 1 AND datetime(created_at) < datetime('now', '-2 hours'));");
+  db.exec(
+    "DELETE FROM churrasco_orders WHERE payment_status = 'cancelled' OR (payment_status = 'pending' AND is_admin_created != 1 AND datetime(created_at) < datetime('now', '-2 hours'));"
+  );
 } catch (e) {
   // Ignora se não existir
 }
-
 
 // Migração: adiciona suporte ao estado 'test' na tabela shop_orders se necessário
 try {
@@ -355,7 +356,9 @@ try {
   // Já existe
 }
 try {
-  db.exec("ALTER TABLE shop_orders ADD COLUMN item_name TEXT NOT NULL DEFAULT 'Sweat Oficial Engenharia Informática';");
+  db.exec(
+    "ALTER TABLE shop_orders ADD COLUMN item_name TEXT NOT NULL DEFAULT 'Sweat Oficial Engenharia Informática';"
+  );
 } catch (_) {
   // Já existe
 }
@@ -454,7 +457,11 @@ try {
         updated = true;
       }
       // Atualiza para .webp se o ficheiro correspondente existir localmente
-      if (newImageUrl.endsWith('.png') || newImageUrl.endsWith('.jpg') || newImageUrl.endsWith('.jpeg')) {
+      if (
+        newImageUrl.endsWith('.png') ||
+        newImageUrl.endsWith('.jpg') ||
+        newImageUrl.endsWith('.jpeg')
+      ) {
         const webpPath = newImageUrl.replace(/\.(png|jpg|jpeg)$/, '.webp');
         const localWebp = path.resolve(__dirname, '../public', webpPath.replace(/^\//, ''));
         if (fs.existsSync(localWebp)) {
@@ -479,7 +486,11 @@ try {
               fixedPath = fixedPath.replace(/\.jpeg$/, '.png');
               mapChanged = true;
             }
-            if (fixedPath.endsWith('.png') || fixedPath.endsWith('.jpg') || fixedPath.endsWith('.jpeg')) {
+            if (
+              fixedPath.endsWith('.png') ||
+              fixedPath.endsWith('.jpg') ||
+              fixedPath.endsWith('.jpeg')
+            ) {
               const webpPath = fixedPath.replace(/\.(png|jpg|jpeg)$/, '.webp');
               const localWebp = path.resolve(__dirname, '../public', webpPath.replace(/^\//, ''));
               if (fs.existsSync(localWebp)) {
@@ -510,7 +521,6 @@ try {
 } catch (e) {
   // Ignora se tabela ainda não existir
 }
-
 
 export const DEFAULT_SHOP_SIZE_GUIDE = {
   XS: { chest: 49, length: 64, sleeve: 60, shoulder_to_wrist: 70, label: 'Extra Pequeno' },
@@ -871,7 +881,9 @@ export function syncActivitiesWeeklyStatus(referenceDate = new Date()) {
         "SELECT id, date, status, registration_opens_at FROM activities WHERE status IN ('ongoing', 'upcoming')"
       )
       .all();
-    const updateCompletedStmt = db.prepare("UPDATE activities SET status = 'completed' WHERE id = ?");
+    const updateCompletedStmt = db.prepare(
+      "UPDATE activities SET status = 'completed' WHERE id = ?"
+    );
     const updateOngoingStmt = db.prepare("UPDATE activities SET status = 'ongoing' WHERE id = ?");
 
     let changed = 0;
@@ -1148,7 +1160,14 @@ export function saveActivity(data) {
     );
   }
 
-  return { id, ...data, date: actDate, status: finalStatus, open_soon: openSoon, registration_opens_at: regOpensAt };
+  return {
+    id,
+    ...data,
+    date: actDate,
+    status: finalStatus,
+    open_soon: openSoon,
+    registration_opens_at: regOpensAt,
+  };
 }
 
 /**
@@ -1510,7 +1529,10 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
   if (!row) return null;
   let sizes = [...CANONICAL_SHOP_SIZES];
   try {
-    const parsed = typeof row.sizes_available === 'string' ? JSON.parse(row.sizes_available) : row.sizes_available;
+    const parsed =
+      typeof row.sizes_available === 'string'
+        ? JSON.parse(row.sizes_available)
+        : row.sizes_available;
     if (Array.isArray(parsed)) {
       sizes = sortShopSizes(parsed);
     }
@@ -1521,7 +1543,10 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
   let colors = ['Preto'];
   if (row.colors_available) {
     try {
-      const parsed = typeof row.colors_available === 'string' ? JSON.parse(row.colors_available) : row.colors_available;
+      const parsed =
+        typeof row.colors_available === 'string'
+          ? JSON.parse(row.colors_available)
+          : row.colors_available;
       if (Array.isArray(parsed) && parsed.length > 0) {
         colors = parsed.map((c) => String(c).trim()).filter(Boolean);
       }
@@ -1533,7 +1558,8 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
   let colorImages = {};
   if (row.color_images) {
     try {
-      const parsed = typeof row.color_images === 'string' ? JSON.parse(row.color_images) : row.color_images;
+      const parsed =
+        typeof row.color_images === 'string' ? JSON.parse(row.color_images) : row.color_images;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         colorImages = parsed;
       }
@@ -1545,7 +1571,8 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
   let sizeGuide = null;
   if (row.size_guide) {
     try {
-      const parsed = typeof row.size_guide === 'string' ? JSON.parse(row.size_guide) : row.size_guide;
+      const parsed =
+        typeof row.size_guide === 'string' ? JSON.parse(row.size_guide) : row.size_guide;
       if (parsed && typeof parsed === 'object') {
         sizeGuide = parsed;
       }
@@ -1561,7 +1588,9 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
     '80% Algodão cardado / 20% Poliéster (320g/m²)',
     'Bordado de alta definição NEEI · Engenharia Informática',
     'Corte unissexo confortável com cordões reforçados',
-    row.allow_shipping ? 'Recolha no Campus de Gambelas ou Envio CTT' : 'Recolha no Campus de Gambelas',
+    row.allow_shipping
+      ? 'Recolha no Campus de Gambelas ou Envio CTT'
+      : 'Recolha no Campus de Gambelas',
   ];
   if (row.features) {
     try {
@@ -1577,7 +1606,8 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
   let bundleItems = [];
   if (row.bundle_items) {
     try {
-      const parsed = typeof row.bundle_items === 'string' ? JSON.parse(row.bundle_items) : row.bundle_items;
+      const parsed =
+        typeof row.bundle_items === 'string' ? JSON.parse(row.bundle_items) : row.bundle_items;
       if (Array.isArray(parsed)) {
         bundleItems = parsed;
       }
@@ -1585,14 +1615,16 @@ export function formatShopCampaignRow(row, isAdminPreview = false) {
       // fallback
     }
   }
-  const isBundle = Boolean(row.is_bundle || (bundleItems && bundleItems.length > 0) || row.category === 'Pack');
+  const isBundle = Boolean(
+    row.is_bundle || (bundleItems && bundleItems.length > 0) || row.category === 'Pack'
+  );
 
   const isSweatsAvailable = isSweatsAvailableEnv();
   const isTestShopAllowed = isShowTestShopEnv();
   const isTestingMode = Boolean(isAdminPreview && isTestShopAllowed);
-  const effectivePrice = isTestingMode ? 0.50 : Number(row.item_price);
+  const effectivePrice = isTestingMode ? 0.5 : Number(row.item_price);
   const effectiveAvailable = Boolean(row.is_active) && (isSweatsAvailable || isTestingMode);
-  const effectiveImage = (isSweatsAvailable || isTestingMode) ? row.image_url : null;
+  const effectiveImage = isSweatsAvailable || isTestingMode ? row.image_url : null;
 
   return {
     id: row.id,
@@ -1684,20 +1716,31 @@ export function createShopCampaign(data) {
   const item_price = Number(data.item_price) >= 0 ? Number(data.item_price) : 25.0;
   const shipping_fee = Number(data.shipping_fee) >= 0 ? Number(data.shipping_fee) : 3.5;
   let image_url = (data.image_url || '').trim();
-  if (image_url && !image_url.startsWith('http://') && !image_url.startsWith('https://') && !image_url.startsWith('/')) {
+  if (
+    image_url &&
+    !image_url.startsWith('http://') &&
+    !image_url.startsWith('https://') &&
+    !image_url.startsWith('/')
+  ) {
     image_url = `/${image_url}`;
   }
-  const deadline_date = data.deadline_date || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+  const deadline_date =
+    data.deadline_date || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
   const is_active = data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1;
   const allow_pickup = data.allow_pickup !== undefined ? (data.allow_pickup ? 1 : 0) : 1;
   const allow_shipping = data.allow_shipping !== undefined ? (data.allow_shipping ? 1 : 0) : 1;
-  const pickup_location = data.pickup_location || 'Gabinete do NEEI (Sala 0.18, Edifício 1, Campus de Gambelas)';
+  const pickup_location =
+    data.pickup_location || 'Gabinete do NEEI (Sala 0.18, Edifício 1, Campus de Gambelas)';
   const sizes_available = JSON.stringify(
     Array.isArray(data.sizes_available)
       ? sortShopSizes(data.sizes_available)
-      : (data.sizes_available
-        ? sortShopSizes(typeof data.sizes_available === 'string' ? JSON.parse(data.sizes_available) : data.sizes_available)
-        : CANONICAL_SHOP_SIZES)
+      : data.sizes_available
+        ? sortShopSizes(
+            typeof data.sizes_available === 'string'
+              ? JSON.parse(data.sizes_available)
+              : data.sizes_available
+          )
+        : CANONICAL_SHOP_SIZES
   );
   const category = (data.category || 'Vestuário').trim();
   const colors_available = JSON.stringify(
@@ -1707,7 +1750,11 @@ export function createShopCampaign(data) {
   );
   let rawColorImages = data.color_images || {};
   if (typeof rawColorImages === 'string') {
-    try { rawColorImages = JSON.parse(rawColorImages); } catch { rawColorImages = {}; }
+    try {
+      rawColorImages = JSON.parse(rawColorImages);
+    } catch {
+      rawColorImages = {};
+    }
   }
   const normalizedColorImages = {};
   if (rawColorImages && typeof rawColorImages === 'object') {
@@ -1721,32 +1768,50 @@ export function createShopCampaign(data) {
   }
   const color_images = JSON.stringify(normalizedColorImages);
   const size_guide = data.size_guide
-    ? (typeof data.size_guide === 'string' ? data.size_guide : JSON.stringify(data.size_guide))
-    : (category === 'Vestuário' ? JSON.stringify(DEFAULT_SHOP_SIZE_GUIDE) : null);
-  const features = data.features !== undefined
-    ? (Array.isArray(data.features) ? JSON.stringify(data.features) : data.features)
-    : JSON.stringify([
-      '80% Algodão cardado / 20% Poliéster (320g/m²)',
-      'Bordado de alta definição NEEI · Engenharia Informática',
-      'Corte unissexo confortável com cordões reforçados',
-      allow_shipping ? 'Recolha no Campus de Gambelas ou Envio CTT' : 'Recolha no Campus de Gambelas',
-    ]);
-  const is_bundle = data.is_bundle !== undefined
-    ? (data.is_bundle ? 1 : 0)
-    : (Array.isArray(data.bundle_items) && data.bundle_items.length > 0 ? 1 : 0);
+    ? typeof data.size_guide === 'string'
+      ? data.size_guide
+      : JSON.stringify(data.size_guide)
+    : category === 'Vestuário'
+      ? JSON.stringify(DEFAULT_SHOP_SIZE_GUIDE)
+      : null;
+  const features =
+    data.features !== undefined
+      ? Array.isArray(data.features)
+        ? JSON.stringify(data.features)
+        : data.features
+      : JSON.stringify([
+          '80% Algodão cardado / 20% Poliéster (320g/m²)',
+          'Bordado de alta definição NEEI · Engenharia Informática',
+          'Corte unissexo confortável com cordões reforçados',
+          allow_shipping
+            ? 'Recolha no Campus de Gambelas ou Envio CTT'
+            : 'Recolha no Campus de Gambelas',
+        ]);
+  const is_bundle =
+    data.is_bundle !== undefined
+      ? data.is_bundle
+        ? 1
+        : 0
+      : Array.isArray(data.bundle_items) && data.bundle_items.length > 0
+        ? 1
+        : 0;
   const bundle_items = data.bundle_items
-    ? (typeof data.bundle_items === 'string' ? data.bundle_items : JSON.stringify(data.bundle_items))
+    ? typeof data.bundle_items === 'string'
+      ? data.bundle_items
+      : JSON.stringify(data.bundle_items)
     : JSON.stringify([]);
   const display_order = Number(data.display_order ?? data.priority ?? 0) || 0;
 
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO shop_campaigns (
       id, title, description, item_name, item_price, shipping_fee, image_url, deadline_date,
       is_active, allow_pickup, allow_shipping, pickup_location, sizes_available, colors_available, color_images, size_guide, features, category, is_bundle, bundle_items, display_order, created_at
     ) VALUES (
       ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     )
-  `).run(
+  `
+  ).run(
     id,
     title,
     description,
@@ -1792,7 +1857,12 @@ export function updateShopCampaign(id, data) {
   let image_url = data.image_url !== undefined ? data.image_url : current.image_url;
   if (typeof image_url === 'string') {
     image_url = image_url.trim();
-    if (image_url && !image_url.startsWith('http://') && !image_url.startsWith('https://') && !image_url.startsWith('/')) {
+    if (
+      image_url &&
+      !image_url.startsWith('http://') &&
+      !image_url.startsWith('https://') &&
+      !image_url.startsWith('/')
+    ) {
       image_url = `/${image_url}`;
     }
   }
@@ -1810,7 +1880,9 @@ export function updateShopCampaign(id, data) {
     try {
       const parsed = Array.isArray(data.sizes_available)
         ? data.sizes_available
-        : (typeof data.sizes_available === 'string' ? JSON.parse(data.sizes_available) : data.sizes_available);
+        : typeof data.sizes_available === 'string'
+          ? JSON.parse(data.sizes_available)
+          : data.sizes_available;
       sizes_available = JSON.stringify(sortShopSizes(parsed));
     } catch {
       sizes_available = JSON.stringify(CANONICAL_SHOP_SIZES);
@@ -1822,7 +1894,9 @@ export function updateShopCampaign(id, data) {
     try {
       const parsed = Array.isArray(data.colors_available)
         ? data.colors_available
-        : (typeof data.colors_available === 'string' ? JSON.parse(data.colors_available) : data.colors_available);
+        : typeof data.colors_available === 'string'
+          ? JSON.parse(data.colors_available)
+          : data.colors_available;
       colors_available = JSON.stringify(
         Array.isArray(parsed) && parsed.length > 0
           ? parsed.map((c) => String(c).trim()).filter(Boolean)
@@ -1837,7 +1911,11 @@ export function updateShopCampaign(id, data) {
   if (data.color_images !== undefined) {
     let parsedImages = data.color_images;
     if (typeof parsedImages === 'string') {
-      try { parsedImages = JSON.parse(parsedImages); } catch { parsedImages = {}; }
+      try {
+        parsedImages = JSON.parse(parsedImages);
+      } catch {
+        parsedImages = {};
+      }
     }
     const normalizedMap = {};
     if (parsedImages && typeof parsedImages === 'object') {
@@ -1855,27 +1933,46 @@ export function updateShopCampaign(id, data) {
   let size_guide = current.size_guide;
   if (data.size_guide !== undefined) {
     size_guide = data.size_guide
-      ? (typeof data.size_guide === 'string' ? data.size_guide : JSON.stringify(data.size_guide))
+      ? typeof data.size_guide === 'string'
+        ? data.size_guide
+        : JSON.stringify(data.size_guide)
       : null;
   }
 
-  const features = data.features !== undefined
-    ? (Array.isArray(data.features) ? JSON.stringify(data.features) : data.features)
-    : current.features;
-  const is_bundle = data.is_bundle !== undefined
-    ? (data.is_bundle ? 1 : 0)
-    : (data.bundle_items !== undefined
-      ? (Array.isArray(data.bundle_items) && data.bundle_items.length > 0 ? 1 : 0)
-      : current.is_bundle);
-  const bundle_items = data.bundle_items !== undefined
-    ? (typeof data.bundle_items === 'string' ? data.bundle_items : JSON.stringify(data.bundle_items))
-    : current.bundle_items;
-  const category = data.category !== undefined
-    ? data.category.trim()
-    : (is_bundle ? 'Pack' : (current.category || 'Vestuário'));
-  const display_order = data.display_order !== undefined
-    ? (Number(data.display_order) || 0)
-    : (data.priority !== undefined ? (Number(data.priority) || 0) : (Number(current.display_order) || 0));
+  const features =
+    data.features !== undefined
+      ? Array.isArray(data.features)
+        ? JSON.stringify(data.features)
+        : data.features
+      : current.features;
+  const is_bundle =
+    data.is_bundle !== undefined
+      ? data.is_bundle
+        ? 1
+        : 0
+      : data.bundle_items !== undefined
+        ? Array.isArray(data.bundle_items) && data.bundle_items.length > 0
+          ? 1
+          : 0
+        : current.is_bundle;
+  const bundle_items =
+    data.bundle_items !== undefined
+      ? typeof data.bundle_items === 'string'
+        ? data.bundle_items
+        : JSON.stringify(data.bundle_items)
+      : current.bundle_items;
+  const category =
+    data.category !== undefined
+      ? data.category.trim()
+      : is_bundle
+        ? 'Pack'
+        : current.category || 'Vestuário';
+  const display_order =
+    data.display_order !== undefined
+      ? Number(data.display_order) || 0
+      : data.priority !== undefined
+        ? Number(data.priority) || 0
+        : Number(current.display_order) || 0;
 
   const stmt = db.prepare(`
     UPDATE shop_campaigns SET
@@ -1916,7 +2013,9 @@ export function updateShopCampaign(id, data) {
  * Elimina um produto do catálogo se não tiver encomendas associadas
  */
 export function deleteShopCampaign(id) {
-  const existingOrders = db.prepare('SELECT COUNT(*) as count FROM shop_orders WHERE campaign_id = ?').get(id);
+  const existingOrders = db
+    .prepare('SELECT COUNT(*) as count FROM shop_orders WHERE campaign_id = ?')
+    .get(id);
   if (existingOrders && existingOrders.count > 0) {
     const err = new Error(
       `Não é possível eliminar um produto com ${existingOrders.count} encomenda(s) associada(s). Podes desativá-lo para que não apareça na loja pública.`
@@ -1941,14 +2040,17 @@ export function calculatePaymentFee(subtotal) {
 export const pendingOrdersCache = new Map();
 export const PENDING_ORDER_TTL_MS = 2 * 60 * 60 * 1000; // 2 horas
 
-const pendingCleanupTimer = setInterval(() => {
-  const now = Date.now();
-  for (const [id, order] of pendingOrdersCache.entries()) {
-    if (order.createdAtMs && now - order.createdAtMs > PENDING_ORDER_TTL_MS) {
-      pendingOrdersCache.delete(id);
+const pendingCleanupTimer = setInterval(
+  () => {
+    const now = Date.now();
+    for (const [id, order] of pendingOrdersCache.entries()) {
+      if (order.createdAtMs && now - order.createdAtMs > PENDING_ORDER_TTL_MS) {
+        pendingOrdersCache.delete(id);
+      }
     }
-  }
-}, 15 * 60 * 1000);
+  },
+  15 * 60 * 1000
+);
 if (typeof pendingCleanupTimer.unref === 'function') pendingCleanupTimer.unref();
 
 // Registo em memória de eventos de webhook processados para evitar repetições (Deduplication)
@@ -2028,7 +2130,8 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
     const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
     let parsedSelections = [];
     try {
-      parsedSelections = typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
+      parsedSelections =
+        typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
     } catch {
       parsedSelections = [];
     }
@@ -2039,25 +2142,43 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
 
     for (const itemConfig of campaign.bundle_items) {
       const childCampaign = getShopCampaignById(itemConfig.campaign_id, isTestingMode);
-      const childName = itemConfig.item_name || (childCampaign ? (childCampaign.item_name || childCampaign.title) : itemConfig.campaign_id);
+      const childName =
+        itemConfig.item_name ||
+        (childCampaign ? childCampaign.item_name || childCampaign.title : itemConfig.campaign_id);
 
       const userSel = Array.isArray(parsedSelections)
-        ? parsedSelections.find((s) => s.campaign_id === itemConfig.campaign_id || s.item_name === childName)
+        ? parsedSelections.find(
+            (s) => s.campaign_id === itemConfig.campaign_id || s.item_name === childName
+          )
         : null;
 
-      let itemSize = (userSel && userSel.size ? String(userSel.size).toUpperCase().trim() : '') ||
-        (childCampaign && childCampaign.sizes_available?.[0]) || 'M';
-      let itemColor = (userSel && userSel.color ? String(userSel.color).trim() : '') ||
-        (childCampaign && childCampaign.colors_available?.[0]) || 'Preto';
+      let itemSize =
+        (userSel && userSel.size ? String(userSel.size).toUpperCase().trim() : '') ||
+        (childCampaign && childCampaign.sizes_available?.[0]) ||
+        'M';
+      let itemColor =
+        (userSel && userSel.color ? String(userSel.color).trim() : '') ||
+        (childCampaign && childCampaign.colors_available?.[0]) ||
+        'Preto';
 
-      if (childCampaign && childCampaign.sizes_available && childCampaign.sizes_available.length > 0) {
+      if (
+        childCampaign &&
+        childCampaign.sizes_available &&
+        childCampaign.sizes_available.length > 0
+      ) {
         if (!childCampaign.sizes_available.includes(itemSize)) {
           itemSize = childCampaign.sizes_available[0];
         }
       }
 
-      if (childCampaign && childCampaign.colors_available && childCampaign.colors_available.length > 0) {
-        const matched = childCampaign.colors_available.find((c) => c.toLowerCase() === itemColor.toLowerCase());
+      if (
+        childCampaign &&
+        childCampaign.colors_available &&
+        childCampaign.colors_available.length > 0
+      ) {
+        const matched = childCampaign.colors_available.find(
+          (c) => c.toLowerCase() === itemColor.toLowerCase()
+        );
         itemColor = matched || childCampaign.colors_available[0];
       }
 
@@ -2100,9 +2221,7 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
     if (!color) {
       color = availableColors[0] || 'Preto';
     } else {
-      const matched = availableColors.find(
-        (c) => c.toLowerCase() === color.toLowerCase()
-      );
+      const matched = availableColors.find((c) => c.toLowerCase() === color.toLowerCase());
       color = matched || color;
     }
   }
@@ -2125,9 +2244,7 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
   // Validação do número de telemóvel (formato português: 9 dígitos a começar por 9)
   const rawPhone = (orderData.phone_number || '').replace(/\s+/g, '').replace(/^\+351/, '');
   if (!/^9\d{8}$/.test(rawPhone)) {
-    const err = new Error(
-      'Número de telemóvel inválido (deve ter 9 dígitos e começar por 9).'
-    );
+    const err = new Error('Número de telemóvel inválido (deve ter 9 dígitos e começar por 9).');
     err.statusCode = 400;
     throw err;
   }
@@ -2322,7 +2439,9 @@ export function recordPaidShopOrder(orderDataOrId, paymentRef = null, paidAt = n
     orderData.created_at || now,
     actualPaidAt,
     orderData.bundle_selections
-      ? (typeof orderData.bundle_selections === 'string' ? orderData.bundle_selections : JSON.stringify(orderData.bundle_selections))
+      ? typeof orderData.bundle_selections === 'string'
+        ? orderData.bundle_selections
+        : JSON.stringify(orderData.bundle_selections)
       : null
   );
 
@@ -2380,7 +2499,9 @@ export function getShopOrderById(orderId) {
     is_admin_created: Boolean(row.is_admin_created),
     admin_notes: row.admin_notes || null,
     bundle_selections: row.bundle_selections
-      ? (typeof row.bundle_selections === 'string' ? JSON.parse(row.bundle_selections) : row.bundle_selections)
+      ? typeof row.bundle_selections === 'string'
+        ? JSON.parse(row.bundle_selections)
+        : row.bundle_selections
       : undefined,
     created_at: row.created_at,
     paid_at: row.paid_at,
@@ -2521,7 +2642,9 @@ export function updateMultipleShopOrderStatus(orderIds, orderStatus) {
   const dbOrderIds = orderIds.filter((id) => Boolean(getShopOrderById(id)));
   if (dbOrderIds.length > 0) {
     const placeholders = dbOrderIds.map(() => '?').join(',');
-    const stmt = db.prepare(`UPDATE shop_orders SET order_status = ? WHERE id IN (${placeholders})`);
+    const stmt = db.prepare(
+      `UPDATE shop_orders SET order_status = ? WHERE id IN (${placeholders})`
+    );
     const res = stmt.run(orderStatus, ...dbOrderIds);
     return res.changes + pendingCount;
   }
@@ -2596,7 +2719,9 @@ export function getAllShopOrders(filters = {}) {
     is_admin_created: Boolean(row.is_admin_created),
     admin_notes: row.admin_notes || null,
     bundle_selections: row.bundle_selections
-      ? (typeof row.bundle_selections === 'string' ? JSON.parse(row.bundle_selections) : row.bundle_selections)
+      ? typeof row.bundle_selections === 'string'
+        ? JSON.parse(row.bundle_selections)
+        : row.bundle_selections
       : undefined,
   }));
 }
@@ -2609,7 +2734,9 @@ export const getShopOrders = getAllShopOrders;
 export function getShopSummaryStats() {
   const allOrders = db.prepare("SELECT * FROM shop_orders WHERE payment_status = 'paid'").all();
   // Não contabiliza encomendas em estado 'test' na produção de fábrica
-  const paidOrders = allOrders.filter((o) => o.payment_status === 'paid' && o.order_status !== 'test');
+  const paidOrders = allOrders.filter(
+    (o) => o.payment_status === 'paid' && o.order_status !== 'test'
+  );
 
   const standardSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
   const sizeCounts = {
@@ -2862,7 +2989,8 @@ export function createAdminManualOrder(orderData) {
     const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
     let parsedSelections = [];
     try {
-      parsedSelections = typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
+      parsedSelections =
+        typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
     } catch {
       parsedSelections = [];
     }
@@ -2875,7 +3003,7 @@ export function createAdminManualOrder(orderData) {
       const childCampaign = getShopCampaignById(itemConfig.campaign_id);
       const childName =
         itemConfig.item_name ||
-        (childCampaign ? (childCampaign.item_name || childCampaign.title) : itemConfig.campaign_id);
+        (childCampaign ? childCampaign.item_name || childCampaign.title : itemConfig.campaign_id);
 
       const userSel = Array.isArray(parsedSelections)
         ? parsedSelections.find(
@@ -2892,13 +3020,21 @@ export function createAdminManualOrder(orderData) {
         (childCampaign && childCampaign.colors_available?.[0]) ||
         'Preto';
 
-      if (childCampaign && childCampaign.sizes_available && childCampaign.sizes_available.length > 0) {
+      if (
+        childCampaign &&
+        childCampaign.sizes_available &&
+        childCampaign.sizes_available.length > 0
+      ) {
         if (!childCampaign.sizes_available.includes(itemSize)) {
           itemSize = childCampaign.sizes_available[0];
         }
       }
 
-      if (childCampaign && childCampaign.colors_available && childCampaign.colors_available.length > 0) {
+      if (
+        childCampaign &&
+        childCampaign.colors_available &&
+        childCampaign.colors_available.length > 0
+      ) {
         const matched = childCampaign.colors_available.find(
           (c) => c.toLowerCase() === itemColor.toLowerCase()
         );
@@ -2922,10 +3058,14 @@ export function createAdminManualOrder(orderData) {
   } else if (Array.isArray(orderData.bundle_selections) && orderData.bundle_selections.length > 0) {
     bundleSelections = orderData.bundle_selections;
     if (!size || size === 'M' || size === 'PACK') {
-      size = bundleSelections.map((b) => `${b.item_name || 'Artigo'}: ${b.size || 'M'}`).join(' | ');
+      size = bundleSelections
+        .map((b) => `${b.item_name || 'Artigo'}: ${b.size || 'M'}`)
+        .join(' | ');
     }
     if (!color || color === 'Preto' || color === 'PACK') {
-      color = bundleSelections.map((b) => `${b.item_name || 'Artigo'}: ${b.color || 'Preto'}`).join(' | ');
+      color = bundleSelections
+        .map((b) => `${b.item_name || 'Artigo'}: ${b.color || 'Preto'}`)
+        .join(' | ');
     }
   } else {
     if (!size) size = 'M';
@@ -2934,17 +3074,16 @@ export function createAdminManualOrder(orderData) {
 
   const deliveryType = orderData.delivery_type === 'shipping' ? 'shipping' : 'pickup';
   const itemPrice =
-    orderData.item_price !== undefined ? Number(orderData.item_price) : campaign?.item_price || 25.0;
+    orderData.item_price !== undefined
+      ? Number(orderData.item_price)
+      : campaign?.item_price || 25.0;
   const shippingFee =
     deliveryType === 'shipping'
       ? orderData.shipping_fee !== undefined
         ? Number(orderData.shipping_fee)
         : campaign?.shipping_fee || 3.5
       : 0;
-  const paymentFee =
-    orderData.payment_fee !== undefined
-      ? Number(orderData.payment_fee)
-      : 0;
+  const paymentFee = orderData.payment_fee !== undefined ? Number(orderData.payment_fee) : 0;
   const totalAmount =
     orderData.total_amount !== undefined
       ? Number(orderData.total_amount)
@@ -2957,9 +3096,7 @@ export function createAdminManualOrder(orderData) {
   const paymentProvider = orderData.payment_provider || 'manual_admin';
   const manualPaymentRef =
     orderData.payment_ref ||
-    (paymentProvider === 'stripe'
-      ? `admin-manual-stripe-${orderId}`
-      : `admin-manual-${orderId}`);
+    (paymentProvider === 'stripe' ? `admin-manual-stripe-${orderId}` : `admin-manual-${orderId}`);
 
   if (orderData.payment_ref) {
     const existingRef = db
@@ -3014,7 +3151,9 @@ export function createAdminManualOrder(orderData) {
     paidAt,
     adminNotes,
     bundleSelections
-      ? (typeof bundleSelections === 'string' ? bundleSelections : JSON.stringify(bundleSelections))
+      ? typeof bundleSelections === 'string'
+        ? bundleSelections
+        : JSON.stringify(bundleSelections)
       : null
   );
 
@@ -3156,8 +3295,10 @@ export function saveShopProfitMargins(margins) {
       const costMin = Number(m.cost_min) || 0;
       const costMax = Number(m.cost_max) || 0;
       const sponsorship = Number(m.sponsorship) || 0;
-      const rawPMin = m.profit_min !== undefined ? m.profit_min : (m.profit !== undefined ? m.profit : 0);
-      const rawPMax = m.profit_max !== undefined ? m.profit_max : (m.profit !== undefined ? m.profit : rawPMin);
+      const rawPMin =
+        m.profit_min !== undefined ? m.profit_min : m.profit !== undefined ? m.profit : 0;
+      const rawPMax =
+        m.profit_max !== undefined ? m.profit_max : m.profit !== undefined ? m.profit : rawPMin;
       const profitMin = Number(rawPMin) || 0;
       const profitMax = Number(rawPMax) || 0;
       const displayOrder = m.display_order !== undefined ? Number(m.display_order) : index + 1;
@@ -3228,7 +3369,10 @@ export function matchOrderToProfitMargin(order, margins) {
   let bestScore = 0;
 
   for (const m of margins) {
-    const mWords = m.product_name.toLowerCase().split(/[\s+\-_/|]+/).filter((w) => w.length > 2);
+    const mWords = m.product_name
+      .toLowerCase()
+      .split(/[\s+\-_/|]+/)
+      .filter((w) => w.length > 2);
     let score = 0;
     for (const w of orderWords) {
       if (mWords.includes(w)) score++;
@@ -3346,9 +3490,12 @@ export function calculateShopProfitSummary(orders, margins = null) {
   });
 
   const totalProfitAvg = Number(((totalProfitMin + totalProfitMax) / 2).toFixed(2));
-  const overallMarginMinPct = totalRevenue > 0 ? Number(((totalProfitMin / totalRevenue) * 100).toFixed(1)) : 0;
-  const overallMarginMaxPct = totalRevenue > 0 ? Number(((totalProfitMax / totalRevenue) * 100).toFixed(1)) : 0;
-  const overallMarginAvgPct = totalRevenue > 0 ? Number(((totalProfitAvg / totalRevenue) * 100).toFixed(1)) : 0;
+  const overallMarginMinPct =
+    totalRevenue > 0 ? Number(((totalProfitMin / totalRevenue) * 100).toFixed(1)) : 0;
+  const overallMarginMaxPct =
+    totalRevenue > 0 ? Number(((totalProfitMax / totalRevenue) * 100).toFixed(1)) : 0;
+  const overallMarginAvgPct =
+    totalRevenue > 0 ? Number(((totalProfitAvg / totalRevenue) * 100).toFixed(1)) : 0;
 
   return {
     totalOrdersCount: validOrders.length,
@@ -3381,11 +3528,13 @@ export function getAppSetting(key, defaultValue = '') {
 
 export function setAppSetting(key, value) {
   const now = new Date().toISOString();
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO app_settings (key, value, updated_at)
     VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).run(key, String(value), now);
+  `
+  ).run(key, String(value), now);
   return value;
 }
 
@@ -3426,7 +3575,9 @@ export function preparePendingChurrascoOrder(orderData) {
     throw err;
   }
 
-  const studentEmail = (orderData.student_email || orderData.studentEmail || '').toLowerCase().trim();
+  const studentEmail = (orderData.student_email || orderData.studentEmail || '')
+    .toLowerCase()
+    .trim();
   if (!studentEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(studentEmail)) {
     const err = new Error('Email de contacto válido é obrigatório.');
     err.statusCode = 400;
@@ -3465,13 +3616,15 @@ export function preparePendingChurrascoOrder(orderData) {
   const ticketCode = generateChurrascoTicketCode();
   const now = new Date().toISOString();
 
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO churrasco_orders (
       id, ticket_code, student_name, student_email, phone_number, student_number,
       drink_preference, quantity, unit_price, total_amount, payment_status,
       payment_provider, check_in, is_admin_created, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'stripe', 0, 0, ?)
-  `).run(
+  `
+  ).run(
     orderId,
     ticketCode,
     studentName,
@@ -3566,13 +3719,15 @@ export function confirmChurrascoOrderPayment(id, paymentRef = null) {
   }
 
   const now = new Date().toISOString();
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE churrasco_orders
     SET payment_status = 'paid',
         payment_ref = COALESCE(?, payment_ref),
         paid_at = ?
     WHERE id = ?
-  `).run(paymentRef, now, id);
+  `
+  ).run(paymentRef, now, id);
 
   return getChurrascoOrderById(id);
 }
@@ -3580,27 +3735,39 @@ export function confirmChurrascoOrderPayment(id, paymentRef = null) {
 export function getAllChurrascoOrders(options = {}) {
   const status = options.status || 'paid';
   if (status === 'all') {
-    const rows = db.prepare(`
+    const rows = db
+      .prepare(
+        `
       SELECT * FROM churrasco_orders
       ORDER BY created_at DESC
-    `).all();
+    `
+      )
+      .all();
     return rows.map(formatChurrascoOrderWithDetails);
   }
 
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(
+      `
     SELECT * FROM churrasco_orders
     WHERE payment_status = ?
     ORDER BY created_at DESC
-  `).all(status);
+  `
+    )
+    .all(status);
   return rows.map(formatChurrascoOrderWithDetails);
 }
 
 export function getChurrascoStats() {
-  const paidRows = db.prepare(`
+  const paidRows = db
+    .prepare(
+      `
     SELECT quantity, total_amount, check_in, bifanas_served, drinks_served
     FROM churrasco_orders
     WHERE payment_status = 'paid'
-  `).all();
+  `
+    )
+    .all();
 
   const totalOrders = paidRows.length;
   let totalTickets = 0;
@@ -3620,9 +3787,14 @@ export function getChurrascoStats() {
     totalDrinksServed += Number(r.drinks_served) || 0;
   }
 
-  const pendingOrders = db.prepare(`
+  const pendingOrders =
+    db
+      .prepare(
+        `
     SELECT COUNT(*) as count FROM churrasco_orders WHERE payment_status = 'pending'
-  `).get()?.count || 0;
+  `
+      )
+      .get()?.count || 0;
 
   return {
     totalOrders,
@@ -3656,11 +3828,13 @@ export function toggleChurrascoCheckIn(id, status = true) {
   const checkInVal = status ? 1 : 0;
   const checkInAt = status ? new Date().toISOString() : null;
 
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE churrasco_orders
     SET check_in = ?, check_in_at = ?
     WHERE id = ?
-  `).run(checkInVal, checkInAt, id);
+  `
+  ).run(checkInVal, checkInAt, id);
 
   return getChurrascoOrderById(id);
 }
@@ -3669,18 +3843,12 @@ export function addChurrascoLog({ orderId, ticketCode, studentName, itemType, ac
   try {
     const now = new Date().toISOString();
     const cleanStaff = String(staffName || 'Staff').trim() || 'Staff';
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO churrasco_logs (order_id, ticket_code, student_name, item_type, action, staff_name, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      orderId,
-      ticketCode || null,
-      studentName || null,
-      itemType,
-      action,
-      cleanStaff,
-      now
-    );
+    `
+    ).run(orderId, ticketCode || null, studentName || null, itemType, action, cleanStaff, now);
   } catch (err) {
     console.warn('[CHURRASCO LOG WARN]:', err.message);
   }
@@ -3688,11 +3856,15 @@ export function addChurrascoLog({ orderId, ticketCode, studentName, itemType, ac
 
 export function getChurrascoLogs(limit = 200) {
   try {
-    return db.prepare(`
+    return db
+      .prepare(
+        `
       SELECT * FROM churrasco_logs
       ORDER BY id DESC
       LIMIT ?
-    `).all(limit);
+    `
+      )
+      .all(limit);
   } catch {
     return [];
   }
@@ -3747,18 +3919,20 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
     throw err;
   }
 
-  const checkIn = (bifanasServed > 0 || drinksServed > 0) ? 1 : 0;
+  const checkIn = bifanasServed > 0 || drinksServed > 0 ? 1 : 0;
   const now = new Date().toISOString();
-  const checkInAt = checkIn ? (order.check_in_at || now) : null;
+  const checkInAt = checkIn ? order.check_in_at || now : null;
 
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE churrasco_orders
     SET bifanas_served = ?,
         drinks_served = ?,
         check_in = ?,
         check_in_at = ?
     WHERE id = ?
-  `).run(bifanasServed, drinksServed, checkIn, checkInAt, orderId);
+  `
+  ).run(bifanasServed, drinksServed, checkIn, checkInAt, orderId);
 
   // Regista log com o nome do voluntário/staff que efetuou a operação
   addChurrascoLog({
@@ -3774,7 +3948,9 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
 }
 
 export function getChurrascoAdminPassword() {
-  const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get('churrasco_admin_password');
+  const row = db
+    .prepare('SELECT value FROM app_settings WHERE key = ?')
+    .get('churrasco_admin_password');
   return row?.value || 'churrasco2026';
 }
 
@@ -3786,11 +3962,13 @@ export function setChurrascoAdminPassword(password) {
     throw err;
   }
   const now = new Date().toISOString();
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO app_settings (key, value, updated_at)
     VALUES ('churrasco_admin_password', ?, ?)
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).run(cleanPass, now);
+  `
+  ).run(cleanPass, now);
   return cleanPass;
 }
 
@@ -3820,13 +3998,15 @@ export function createAdminManualChurrascoOrder(data) {
   const drink = (data.drink_preference || 'Cerveja').trim();
   const notes = (data.admin_notes || data.notes || 'Venda manual presencial').trim();
 
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO churrasco_orders (
       id, ticket_code, student_name, student_email, phone_number, student_number,
       drink_preference, quantity, unit_price, total_amount, payment_status,
       payment_provider, check_in, is_admin_created, admin_notes, created_at, paid_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', 'manual', 0, 1, ?, ?, ?)
-  `).run(
+  `
+  ).run(
     orderId,
     ticketCode,
     studentName,
@@ -3858,11 +4038,15 @@ export function deleteChurrascoOrder(id) {
 export function claimChurrascoOrderEmail(orderId) {
   if (!orderId) return false;
   const now = new Date().toISOString();
-  const res = db.prepare(`
+  const res = db
+    .prepare(
+      `
     UPDATE churrasco_orders
     SET email_sent = 1, email_sent_at = ?
     WHERE id = ? AND (email_sent = 0 OR email_sent IS NULL)
-  `).run(now, orderId);
+  `
+    )
+    .run(now, orderId);
   return res.changes > 0;
 }
 
@@ -3872,11 +4056,13 @@ export function claimChurrascoOrderEmail(orderId) {
  */
 export function releaseChurrascoOrderEmail(orderId) {
   if (!orderId) return;
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE churrasco_orders
     SET email_sent = 0, email_sent_at = NULL
     WHERE id = ? AND email_sent = 1
-  `).run(orderId);
+  `
+  ).run(orderId);
 }
 
 /**
@@ -3885,11 +4071,11 @@ export function releaseChurrascoOrderEmail(orderId) {
 export function markChurrascoOrderEmailSent(orderId) {
   if (!orderId) return;
   const now = new Date().toISOString();
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE churrasco_orders
     SET email_sent = 1, email_sent_at = ?
     WHERE id = ?
-  `).run(now, orderId);
+  `
+  ).run(now, orderId);
 }
-
-

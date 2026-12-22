@@ -96,8 +96,7 @@ export function getCanonicalAppUrl(req = null) {
     const hostMatch = rawHost.match(/^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/);
     if (hostMatch) {
       const proto =
-        req.headers['x-forwarded-proto'] === 'https' ||
-          req.connection?.encrypted
+        req.headers['x-forwarded-proto'] === 'https' || req.connection?.encrypted
           ? 'https'
           : 'http';
       return `${proto}://${hostMatch[0]}`;
@@ -106,4 +105,3 @@ export function getCanonicalAppUrl(req = null) {
 
   return 'https://neei.online';
 }
-

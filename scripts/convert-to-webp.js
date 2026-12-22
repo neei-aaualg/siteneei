@@ -31,9 +31,7 @@ async function processDirectory(dir) {
     const webpPath = path.join(dir, `${path.basename(entry.name, ext)}.webp`);
     const origStat = fs.statSync(fullPath);
 
-    await sharp(fullPath)
-      .webp({ quality: 82, effort: 4 })
-      .toFile(webpPath);
+    await sharp(fullPath).webp({ quality: 82, effort: 4 }).toFile(webpPath);
 
     const webpStat = fs.statSync(webpPath);
     const reduction = ((1 - webpStat.size / origStat.size) * 100).toFixed(1);
@@ -57,4 +55,6 @@ console.log('----------------------------------------------------');
 console.log(`Total de ficheiros convertidos: ${result.convertedCount}`);
 console.log(`Tamanho original: ${(result.totalOrig / (1024 * 1024)).toFixed(2)} MB`);
 console.log(`Tamanho WebP: ${(result.totalWebp / (1024 * 1024)).toFixed(2)} MB`);
-console.log(`Redução global: -${totalReduction}% (${((result.totalOrig - result.totalWebp) / (1024 * 1024)).toFixed(2)} MB poupados)`);
+console.log(
+  `Redução global: -${totalReduction}% (${((result.totalOrig - result.totalWebp) / (1024 * 1024)).toFixed(2)} MB poupados)`
+);

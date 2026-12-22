@@ -2,7 +2,9 @@ import nodemailer from 'nodemailer';
 
 function cleanEnvVal(val) {
   if (!val) return '';
-  return String(val).trim().replace(/^['"]|['"]$/g, '');
+  return String(val)
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
 }
 
 let transporter = null;
@@ -116,9 +118,7 @@ export async function sendOrderConfirmationEmail(order) {
   const orderColor = order.color || 'Preto';
   const orderSize = order.size || 'M';
 
-  const smtpFrom =
-    cleanEnvVal(process.env.SMTP_FROM) ||
-    'NEEI · AAUAlg <neei@aaualg.pt>';
+  const smtpFrom = cleanEnvVal(process.env.SMTP_FROM) || 'NEEI · AAUAlg <neei@aaualg.pt>';
 
   const itemName = order.item_name || 'Sweat Oficial Engenharia Informática 2026';
   const hasBundle = Boolean(order.bundle_selections && order.bundle_selections.length > 0);
@@ -170,15 +170,15 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
     ? `
       <div style="margin-top: 4px; font-size: 11px; color: #475569; text-align: right; line-height: 1.5;">
         ${order.bundle_selections
-      .map(
-        (b) => `
+          .map(
+            (b) => `
           <div>
             <strong>${b.item_name}:</strong> 
             <span style="background-color: #0284c7; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">${b.size}</span> · ${b.color}
           </div>
         `
-      )
-      .join('')}
+          )
+          .join('')}
       </div>
     `
     : '';
@@ -265,11 +265,15 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
                     ${Number(formattedShipping) > 0 ? `${formattedShipping}€ (Envio CTT)` : 'Grátis (Gabinete)'}
                   </td>
                 </tr>
-                ${Number(formattedPaymentFee) > 0 ? `
+                ${
+                  Number(formattedPaymentFee) > 0
+                    ? `
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Taxa de Processamento (0,25€ + 1,5%):</td>
                   <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${formattedPaymentFee}€</td>
-                </tr>` : ''}
+                </tr>`
+                    : ''
+                }
                 <tr>
                   <td bgcolor="#0b192c" style="padding: 16px; font-size: 15px; color: #ffffff; font-weight: 700; background-color: #0b192c; border-bottom-left-radius: 12px;">Total Pago:</td>
                   <td bgcolor="#0b192c" style="padding: 16px; font-size: 20px; color: #38bdf8; font-weight: 900; background-color: #0b192c; text-align: right; border-bottom-right-radius: 12px;">${formattedAmount}€</td>
@@ -349,9 +353,7 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
 
   try {
     const info = await transport.sendMail(mailOptions);
-    console.log(
-      `[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`
-    );
+    console.log(`[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error(`[EMAIL ERROR] Falha ao enviar email para ${cleanEmail}:`, error);
