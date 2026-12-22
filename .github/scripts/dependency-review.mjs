@@ -75,7 +75,7 @@ async function fetchWithRetry(url, accept) {
 
 async function fetchManifest(name, version) {
   const res = await fetchWithRetry(
-    `${REGISTRY}${name.replace('/', '%2f')}/${version}`,
+    `${REGISTRY}${encodeURIComponent(name)}/${version}`,
     'application/json'
   );
   return res.json();
