@@ -13,6 +13,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const DEFAULT_BUILD_DIR = path.resolve(__dirname, '..', 'build');
 export const MAX_ANALYZE_CODE_LENGTH = 5000;
+export const MAX_ANALYZE_BODY_BYTES = 32 * 1024;
+export const ANALYZE_LANGUAGES = new Set(['c', 'java']);
 export const GEMINI_MODEL = 'gemini-3.6-flash';
 
 export const FORBIDDEN_PATTERNS = [
@@ -111,26 +113,38 @@ export function containsForbiddenPattern(code) {
   return FORBIDDEN_PATTERNS.some((pattern) => cleanCode.includes(pattern));
 }
 
-export function buildAnalyzePrompt(code, language, context = {}) {
+// Apenas strings, truncadas, entram no prompt (evita prompts gigantes e "[object Object]")
+function contextText(value, max = 500) {
+  return typeof value === 'string' ? value.substring(0, max) : '';
+}
+
+export function buildAnalyzePrompt(code, language, rawContext = {}) {
+  const context = {
+    hasError: Boolean(rawContext.hasError),
+    errorMessage: contextText(rawContext.errorMessage, 1000),
+    output: contextText(rawContext.output),
+    expected: contextText(rawContext.expected),
+    input: contextText(rawContext.input),
+  };
   let promptInstruction;
   if (context.hasError) {
     promptInstruction = `
         O código FALHOU na execução real.
-        Erro reportado: "${(context.errorMessage || '').substring(0, 1000)}"
-        Output parcial: "${(context.output || '').substring(0, 500)}"
+        Erro reportado: "${context.errorMessage}"
+        Output parcial: "${context.output}"
         TAREFA: Explica o erro de compilação ou execução em Português de Portugal.
         `;
   } else if (context.output !== context.expected) {
     promptInstruction = `
         O código correu mas o output está INCORRETO.
-        Output Obtido: "${(context.output || '').substring(0, 500)}"
-        Output Esperado: "${context.expected || ''}"
+        Output Obtido: "${context.output}"
+        Output Esperado: "${context.expected}"
         TAREFA: Explica a falha lógica.
         `;
   } else {
     promptInstruction = `
         O servidor de execução está indisponível. Simula a execução e age como compilador.
-        Caso de Teste - Input: "${context.input || ''}" | Esperado: "${context.expected || ''}"
+        Caso de Teste - Input: "${context.input}" | Esperado: "${context.expected}"
         `;
   }
 
@@ -157,17 +171,21 @@ export function createAnalyzeHandler({ createAi = (apiKey) => new GoogleGenAI({ 
   return async function handleAnalyze(req, res) {
     let body;
     try {
-      const raw = await readRawBody(req);
+      const raw = await readRawBody(req, MAX_ANALYZE_BODY_BYTES);
       body = JSON.parse(raw || '{}');
     } catch (err) {
       const status = err.statusCode === 413 ? 413 : 400;
       return sendJson(res, status, { status: 'ERROR', details: 'Pedido inválido.' });
     }
 
-    const { code, language, context } = body || {};
+    const { code, language = 'java', context } = body || {};
 
     if (!code || typeof code !== 'string') {
       return sendJson(res, 400, { status: 'ERROR', details: 'Código inválido.' });
+    }
+
+    if (!ANALYZE_LANGUAGES.has(language)) {
+      return sendJson(res, 400, { status: 'ERROR', details: 'Linguagem não suportada.' });
     }
 
     if (code.length > MAX_ANALYZE_CODE_LENGTH) {
