@@ -12,6 +12,7 @@ let db;
 let auth;
 let tmpDir;
 let adminToken;
+const BAR_PASSWORD = 'senha-bar-teste';
 
 async function postJson(pathname, data, headers = {}) {
   const res = await fetch(`${base}${pathname}`, {
@@ -46,6 +47,7 @@ describe('Churrasco NEEI - Backend & API', () => {
     db = await import('../../server/db.js');
     auth = await import('../../server/auth.js');
 
+    db.setChurrascoAdminPassword(BAR_PASSWORD);
     const authRes = auth.authenticateAdmin('senha-secreta-teste');
     adminToken = authRes.token;
 
@@ -353,9 +355,9 @@ describe('Churrasco NEEI - Backend & API', () => {
         });
         expect(failStatus).toBe(401);
 
-        // Tentativa válida com password padrão do bar (churrasco2026) e username
+        // Tentativa válida com a password configurada do bar e username
         const { status: okStatus, body: okBody } = await postJson('/api/churrasco-admin/login', {
-          password: 'churrasco2026',
+          password: BAR_PASSWORD,
           username: 'Diogo',
         });
         expect(okStatus).toBe(200);
@@ -382,7 +384,7 @@ describe('Churrasco NEEI - Backend & API', () => {
 
         // Login no balcão
         const { body: loginBody } = await postJson('/api/churrasco-admin/login', {
-          password: 'churrasco2026',
+          password: BAR_PASSWORD,
           username: 'Mariana',
         });
         const barHeader = { Authorization: `Bearer ${loginBody.token}` };
@@ -419,7 +421,7 @@ describe('Churrasco NEEI - Backend & API', () => {
         db.confirmChurrascoOrderPayment(order.id, 'pi_stripe_serve');
 
         const { body: loginBody } = await postJson('/api/churrasco-admin/login', {
-          password: 'churrasco2026',
+          password: BAR_PASSWORD,
           username: 'Voluntário Pedro',
         });
         const barHeader = { Authorization: `Bearer ${loginBody.token}` };
@@ -502,7 +504,7 @@ describe('Churrasco NEEI - Backend & API', () => {
 
         // Senha antiga deixa de funcionar
         const { status: oldLoginStatus } = await postJson('/api/churrasco-admin/login', {
-          password: 'churrasco2026',
+          password: BAR_PASSWORD,
         });
         expect(oldLoginStatus).toBe(401);
 
@@ -616,7 +618,7 @@ describe('Churrasco NEEI - Backend & API', () => {
         });
 
         const { body: loginBody } = await postJson('/api/churrasco-admin/login', {
-          password: 'churrasco2026',
+          password: BAR_PASSWORD,
           username: 'Voluntário Bar',
         });
         const barHeader = { Authorization: `Bearer ${loginBody.token}` };

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { safeEqual } from './auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -3953,11 +3954,23 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
   return getChurrascoOrderById(orderId);
 }
 
+/**
+ * Senha do balcão do churrasco. Se nunca foi definida, gera uma aleatória e guarda-a
+ * (visível apenas no painel de administração) em vez de usar uma senha fixa conhecida.
+ */
 export function getChurrascoAdminPassword() {
   const row = db
     .prepare('SELECT value FROM app_settings WHERE key = ?')
     .get('churrasco_admin_password');
-  return row?.value || 'churrasco2026';
+  if (row?.value) return row.value;
+
+  const generated = `bar-${crypto.randomBytes(9).toString('base64url')}`;
+  db.prepare(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES ('churrasco_admin_password', ?, ?)
+     ON CONFLICT(key) DO NOTHING`
+  ).run(generated, new Date().toISOString());
+  return db.prepare('SELECT value FROM app_settings WHERE key = ?').get('churrasco_admin_password')
+    .value;
 }
 
 export function setChurrascoAdminPassword(password) {
@@ -3979,10 +3992,12 @@ export function setChurrascoAdminPassword(password) {
 }
 
 export function verifyChurrascoAdminPassword(inputPassword) {
-  if (!inputPassword) return false;
+  if (!inputPassword || typeof inputPassword !== 'string') return false;
   const currentPass = getChurrascoAdminPassword();
   const masterPass = (process.env.ADMIN_PASSWORD || '').trim();
-  return inputPassword === currentPass || (Boolean(masterPass) && inputPassword === masterPass);
+  const matchesBar = safeEqual(inputPassword, currentPass);
+  const matchesMaster = Boolean(masterPass) && safeEqual(inputPassword, masterPass);
+  return matchesBar || matchesMaster;
 }
 
 export function createAdminManualChurrascoOrder(data) {
