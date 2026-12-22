@@ -97,6 +97,11 @@ export function getStripeClient() {
   return stripeClient;
 }
 
+// Escapa um valor para a Search Query Language da Stripe (barras e aspas simples)
+function escapeSearchValue(value) {
+  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 /**
  * Procura um cliente existente no Stripe por email com search (M7)
  * NÃO altera nome/telefone de clientes existentes a partir de pedidos não autenticados
@@ -120,7 +125,7 @@ export async function getOrCreateStripeCustomer(stripe, { email, name, phoneNumb
       if (typeof stripe.customers.search === 'function') {
         try {
           const search = await stripe.customers.search({
-            query: `email:'${cleanEmail}'`,
+            query: `email:'${escapeSearchValue(cleanEmail)}'`,
             limit: 1,
           });
           if (search.data && search.data.length > 0) {
