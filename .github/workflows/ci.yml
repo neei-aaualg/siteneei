@@ -92,10 +92,26 @@ jobs:
       - run: npm install -g npm@${{ env.NPM_VERSION }}
       # Dependências de produção: falha em vulnerabilidades altas ou críticas.
       - run: npm audit --omit=dev --audit-level=high
-      # Todas as dependências (incluindo desenvolvimento): falha apenas em vulnerabilidades críticas.
-      # Nota: `npm audit signatures` não é usado porque o registo devolve 404 para atestações
-      # anunciadas de alguns pacotes (ex.: whatwg-url@17.1.1), o que falha sem haver problema.
+      # Todas as dependências (incluindo desenvolvimento): falha em vulnerabilidades críticas.
       - run: npm audit --audit-level=critical
+      # O lockfile só pode apontar para o registo oficial e com integridade sha512.
+      - name: Verificar origens do lockfile
+        run: |
+          node -e '
+            const { packages } = require("./package-lock.json");
+            const bad = Object.entries(packages).filter(([name, p]) =>
+              name && !p.link &&
+              (!p.resolved?.startsWith("https://registry.npmjs.org/") || !p.integrity?.startsWith("sha512-")));
+            if (bad.length) {
+              for (const [name, p] of bad) console.error(`${name}: ${p.resolved} ${p.integrity}`);
+              process.exit(1);
+            }
+            console.log("Todas as dependências vêm de registry.npmjs.org com integridade sha512");
+          '
+      # Assinaturas do registo das dependências de produção (as que vão para a imagem Docker).
+      # As de desenvolvimento ficam de fora porque o registo devolve 404 para atestações
+      # anunciadas de alguns pacotes (ex.: whatwg-url@17.1.1, via jsdom), o que aborta o comando.
+      - run: npm ci --ignore-scripts --omit=dev && npm audit signatures --omit=dev
 
   # Requer o dependency graph ativo (Settings → Advanced Security → Dependency graph).
   # Depois de o ativar, criar a variável de repositório DEPENDENCY_REVIEW_ENABLED=true
