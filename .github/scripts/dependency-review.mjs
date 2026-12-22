@@ -1,17 +1,20 @@
 // Revisão de dependências de um pull request, sem depender do dependency graph do GitHub.
 // Compara o package-lock.json do PR com o da branch base. Para cada entrada nova ou alterada
-// (qualquer campo, não só a versão), descarrega o tarball do registo npm, verifica-o contra a
-// integridade do lockfile e é a partir do package.json do próprio tarball (e também do manifesto
+// (qualquer campo, não só a versão), extrai o pacote publicado com o `pacote` do npm (integridade
+// verificada contra o lockfile) e é a partir do package.json do próprio pacote (e também do manifesto
 // do registo, para detetar manifest confusion) que verifica:
 //   - a integridade do lockfile corresponde ao tarball e ao dist.integrity publicado;
 //   - a licença está aprovada;
-//   - não há scripts de instalação (preinstall/install/postinstall, binding.gyp) não autorizados.
+//   - não há scripts de instalação (preinstall/install/postinstall, binding.gyp) não autorizados;
+//   - não há dependências agrupadas (bundled) não autorizadas.
 // As vulnerabilidades são verificadas pelo `npm audit` no mesmo job.
 //
 // Uso: node .github/scripts/dependency-review.mjs <lockfile-base> [lockfile-pr]
-import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
 
 const REGISTRY = 'https://registry.npmjs.org/';
 // Licenças permissivas aceites. LGPL é aceite por ser usada apenas via ligação dinâmica
@@ -35,6 +38,8 @@ const ALLOWED_LICENSES = new Set([
 // Pacotes autorizados a correr scripts de instalação (postinstall, node-gyp, etc.).
 const ALLOWED_INSTALL_SCRIPTS = new Set(['@google/genai', 'esbuild', 'fsevents', 'protobufjs']);
 const INSTALL_SCRIPTS = ['preinstall', 'install', 'postinstall'];
+// Pacotes autorizados a incluir dependências agrupadas (bundleDependencies / node_modules).
+const ALLOWED_BUNDLED = new Set();
 const NAME_RE = /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/;
 const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
@@ -81,56 +86,42 @@ async function fetchManifest(name, version) {
   return res.json();
 }
 
+// Extração com o `pacote` do próprio npm (o mesmo código e o mesmo parser de tar, node-tar,
+// usados por `npm install`), para não haver diferenças de interpretação do arquivo.
+// No CI vem com o npm instalado globalmente; PACOTE_PATH permite indicar outra cópia.
+const require = createRequire(import.meta.url);
+const pacote = require(
+  process.env.PACOTE_PATH ??
+    path.join(
+      execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(),
+      'npm/node_modules/pacote'
+    )
+);
+const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dependency-review-'));
+process.on('exit', () => fs.rmSync(workDir, { recursive: true, force: true }));
+
 /**
- * Lê os ficheiros de topo de um tarball npm (.tgz). Devolve o package.json do pacote
- * e se existe binding.gyp na raiz (o npm corre `node-gyp rebuild` nesse caso).
- * Suporta cabeçalhos ustar (prefix) e pax (path).
+ * Extrai o pacote publicado como o npm o instalaria (integridade verificada pelo pacote
+ * contra o lockfile) e inspeciona o resultado: package.json, binding.gyp na raiz e
+ * dependências agrupadas (bundled), que trariam código não revisto.
  */
-function inspectTarball(tgz) {
-  const tar = zlib.gunzipSync(tgz);
-  const files = new Map();
-  let paxPath = null;
-  for (let offset = 0; offset + 512 <= tar.length;) {
-    const header = tar.subarray(offset, offset + 512);
-    if (header.every((byte) => byte === 0)) break;
-    const field = (start, length) =>
-      header
-        .subarray(start, start + length)
-        .toString('utf8')
-        .replace(/\0.*$/s, '');
-    const size = Number.parseInt(field(124, 12).trim() || '0', 8);
-    const type = field(156, 1);
-    const prefix = field(345, 155);
-    const body = tar.subarray(offset + 512, offset + 512 + size);
-    offset += 512 + Math.ceil(size / 512) * 512;
-
-    if (type === 'x') {
-      const match = /\d+ path=([^\n]*)\n/.exec(body.toString('utf8'));
-      paxPath = match ? match[1] : null;
-      continue;
-    }
-    const filePath = paxPath ?? (prefix ? `${prefix}/${field(0, 100)}` : field(0, 100));
-    paxPath = null;
-    if (type !== '0' && type !== '') continue;
-    // Raiz do pacote = primeiro segmento (normalmente "package/").
-    const parts = filePath.split('/');
-    if (parts.length === 2) files.set(parts[1], body);
-  }
-  const raw = files.get('package.json');
+async function extractVerified(name, version, integrity) {
+  const dest = fs.mkdtempSync(path.join(workDir, 'pkg-'));
+  await pacote.extract(`${name}@${version}`, dest, {
+    registry: REGISTRY,
+    integrity,
+    cache: path.join(workDir, 'cache'),
+    preferOnline: true,
+  });
+  const packageJson = JSON.parse(fs.readFileSync(path.join(dest, 'package.json'), 'utf8'));
+  const bundled = packageJson.bundleDependencies ?? packageJson.bundledDependencies;
   return {
-    packageJson: raw ? JSON.parse(raw.toString('utf8')) : null,
-    hasBindingGyp: files.has('binding.gyp'),
+    packageJson,
+    hasBindingGyp: fs.existsSync(path.join(dest, 'binding.gyp')),
+    hasBundled:
+      (Array.isArray(bundled) ? bundled.length > 0 : Boolean(bundled)) ||
+      fs.existsSync(path.join(dest, 'node_modules')),
   };
-}
-
-async function fetchVerifiedTarball(name, version, integrity) {
-  const basename = name.startsWith('@') ? name.split('/')[1] : name;
-  const res = await fetchWithRetry(`${REGISTRY}${name}/-/${basename}-${version}.tgz`, '*/*');
-  const tgz = Buffer.from(await res.arrayBuffer());
-  const digest = `sha512-${crypto.createHash('sha512').update(tgz).digest('base64')}`;
-  if (digest !== integrity)
-    throw new Error(`sha512 do tarball (${digest}) não coincide com o lockfile`);
-  return inspectTarball(tgz);
 }
 
 const licenseOf = (meta) =>
@@ -155,13 +146,15 @@ async function reviewEntry(key, pkg) {
   let tarball;
   try {
     manifest = await fetchManifest(name, pkg.version);
-    tarball = await fetchVerifiedTarball(name, pkg.version, pkg.integrity);
+    tarball = await extractVerified(name, pkg.version, pkg.integrity);
   } catch (err) {
     return { name, errors: [...errors, `${id}: verificação no registo falhou (${err.message})`] };
   }
 
-  const { packageJson, hasBindingGyp } = tarball;
-  if (!packageJson) return { name, errors: [...errors, `${id}: tarball sem package.json`] };
+  const { packageJson, hasBindingGyp, hasBundled } = tarball;
+  if (hasBundled && !ALLOWED_BUNDLED.has(name)) {
+    errors.push(`${id}: dependências agrupadas (bundled) não autorizadas`);
+  }
   if (packageJson.name !== name || packageJson.version !== pkg.version) {
     errors.push(`${id}: o tarball declara ${packageJson.name}@${packageJson.version}`);
   }
