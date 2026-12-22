@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { readJsonBody, readRawBody, sendJson } from './api.js';
 import { verifyAdminToken, verifyAdminTokenString } from './auth.js';
 import { getCanonicalAppUrl } from './security.js';
+import { logError, logInfo, logWarn } from './logger.js';
 import {
   getActiveShopCampaign,
   getAllShopCampaigns,
@@ -68,9 +69,9 @@ function wantsAdminPreview(searchParams) {
 
 /** Pré-visualização de administrador (loja de teste) num pedido de checkout. */
 function isAdminPreviewCheckout(req, body) {
-  const isAdmin =
-    verifyAdminToken(req) || Boolean(body.adminToken && verifyAdminTokenString(body.adminToken));
-  return Boolean(isAdmin && body.adminPreview && isShowTestShopEnv());
+  if (!isShowTestShopEnv() || body.adminPreview !== true) return false;
+  // A decisão depende apenas da validação do token de sessão (cabeçalho ou corpo).
+  return verifyAdminToken(req) || verifyAdminTokenString(body.adminToken);
 }
 
 /** Metadados comuns enviados à Stripe para reconstruir/validar a encomenda. */
@@ -104,7 +105,7 @@ async function sendConfirmationOnce(order, tag) {
       updateShopOrderEmailSent(order.id);
     }
   } catch (mailErr) {
-    console.error(`[${tag}] Falha no disparo do email:`, mailErr.message);
+    logError(`[${tag}] Falha no disparo do email:`, mailErr.message);
   }
 }
 
@@ -129,13 +130,13 @@ function confirmChurrascoFromStripe(res, orderId, paymentRef, via) {
     const confirmed = confirmChurrascoOrderPayment(orderId, paymentRef);
     if (!confirmed.email_sent) {
       sendChurrascoTicketEmail(confirmed).catch((err) => {
-        console.warn('[STRIPE WEBHOOK] Falha no email do bilhete:', err.message);
+        logWarn('[STRIPE WEBHOOK] Falha no email do bilhete:', err.message);
       });
     }
-    console.log(`[STRIPE WEBHOOK] Passe Churrasco ${orderId} pago com sucesso via ${via}`);
+    logInfo(`[STRIPE WEBHOOK] Passe Churrasco ${orderId} pago com sucesso via ${via}`);
     return sendJson(res, 200, { received: true, churrasco: true });
   } catch (err) {
-    console.error(`[STRIPE WEBHOOK ERROR] Churrasco ${orderId}:`, err.message);
+    logError(`[STRIPE WEBHOOK ERROR] Churrasco ${orderId}:`, err.message);
     return sendJson(res, 400, { error: err.message });
   }
 }
@@ -158,7 +159,7 @@ function reconstructOrderFromStripe(orderId, fields, paidAmount) {
     !EMAIL_REGEX.test(studentEmail) ||
     !campaign.sizes_available.includes(size)
   ) {
-    console.error('[STRIPE WEBHOOK SECURITY] Rejeitado fallback: metadados inválidos');
+    logError('[STRIPE WEBHOOK SECURITY] Rejeitado fallback: metadados inválidos');
     return { error: 'Metadados inválidos para criação da encomenda' };
   }
 
@@ -169,7 +170,7 @@ function reconstructOrderFromStripe(orderId, fields, paidAmount) {
   const expectedCents = toCents(expectedTotal);
 
   if (paidAmount !== expectedCents) {
-    console.error(
+    logError(
       `[STRIPE WEBHOOK SECURITY] Rejeitado fallback: valor recebido ${paidAmount} != esperado ${expectedCents}`
     );
     return { error: 'Montante forjado ou inconsistente com a campanha' };
@@ -223,7 +224,7 @@ function metadataFields(meta, overrides) {
 async function settleShopPayment(res, { orderId, paymentRef, paidAmount, fields }) {
   const existingWithRef = getShopOrderByPaymentRef(paymentRef);
   if (existingWithRef && existingWithRef.id !== orderId) {
-    console.warn(
+    logWarn(
       `[STRIPE WEBHOOK SECURITY] Reutilização de ${paymentRef} na encomenda ${orderId} (já pertence a ${existingWithRef.id})`
     );
     return sendJson(res, 400, { error: 'Referência de pagamento já associada a outra encomenda' });
@@ -236,7 +237,7 @@ async function settleShopPayment(res, { orderId, paymentRef, paidAmount, fields 
   if (targetOrder) {
     const expectedCents = toCents(targetOrder.total_amount);
     if (paidAmount !== expectedCents) {
-      console.error(
+      logError(
         `[STRIPE WEBHOOK SECURITY] Discrepância de montante para ${orderId}: recebido ${paidAmount}, esperado ${expectedCents}`
       );
       return sendJson(res, 400, { error: 'Montante pago não coincide com a encomenda' });
@@ -269,18 +270,18 @@ async function handlePaymentIntentSucceeded(res, paymentIntent) {
       try {
         const verifiedPi = await stripe.paymentIntents.retrieve(paymentIntent.id);
         if (verifiedPi?.status !== 'succeeded') {
-          console.warn('[STRIPE WEBHOOK] PaymentIntent não confirmado:', paymentIntent.id);
+          logWarn('[STRIPE WEBHOOK] PaymentIntent não confirmado:', paymentIntent.id);
           return sendJson(res, 400, { error: 'PaymentIntent status not succeeded' });
         }
       } catch (vErr) {
-        console.error('[STRIPE WEBHOOK VERIFY ERROR]', vErr.message);
+        logError('[STRIPE WEBHOOK VERIFY ERROR]', vErr.message);
         return sendJson(res, 400, { error: 'Falha ao validar PaymentIntent na Stripe' });
       }
     }
   }
 
   if (paymentIntent.currency && paymentIntent.currency.toLowerCase() !== 'eur') {
-    console.warn(`[STRIPE WEBHOOK] Moeda inválida: ${paymentIntent.currency}`);
+    logWarn(`[STRIPE WEBHOOK] Moeda inválida: ${paymentIntent.currency}`);
     return sendJson(res, 400, { error: 'Moeda inválida' });
   }
 
@@ -301,7 +302,7 @@ async function handlePaymentIntentSucceeded(res, paymentIntent) {
 async function handleCheckoutSessionPaid(res, session) {
   // Em pagamentos assíncronos, checkout.session.completed pode chegar ainda sem pagamento
   if (session.payment_status !== 'paid') {
-    console.log(
+    logInfo(
       `[STRIPE WEBHOOK] Sessão ${session.id} ainda não paga (payment_status: ${session.payment_status})`
     );
     return sendJson(res, 200, { received: true, payment_status: session.payment_status });
@@ -313,7 +314,7 @@ async function handleCheckoutSessionPaid(res, session) {
   const paymentRef = session.payment_intent || session.id;
 
   if (session.currency && session.currency.toLowerCase() !== 'eur') {
-    console.warn(`[STRIPE WEBHOOK] Moeda inválida na sessão: ${session.currency}`);
+    logWarn(`[STRIPE WEBHOOK] Moeda inválida na sessão: ${session.currency}`);
     return sendJson(res, 400, { error: 'Moeda inválida' });
   }
 
@@ -342,7 +343,7 @@ function markUnpaidOrder(obj, status, eventType) {
   const order = orderId ? getShopOrderById(orderId) : null;
   if (order && order.payment_status !== 'paid') {
     updateShopOrderPaymentStatus(orderId, status);
-    console.log(`[STRIPE WEBHOOK] Encomenda ${orderId} marcada como ${status} (${eventType})`);
+    logInfo(`[STRIPE WEBHOOK] Encomenda ${orderId} marcada como ${status} (${eventType})`);
   }
 }
 
@@ -358,7 +359,7 @@ function recordChargeAudit(eventType, obj) {
     const order = findOrderForCharge(obj.payment_intent || obj.id, obj.metadata);
     if (order) {
       const refundAmount = ((obj.amount_refunded || 0) / 100).toFixed(2);
-      console.log(`[STRIPE AUDIT] Reembolso registado para ${order.id}: ${refundAmount}€`);
+      logInfo(`[STRIPE AUDIT] Reembolso registado para ${order.id}: ${refundAmount}€`);
       appendShopOrderAdminNotes(
         order.id,
         `[REEMBOLSO STRIPE] Valor: ${refundAmount}€ em ${nowIso()}`
@@ -370,7 +371,7 @@ function recordChargeAudit(eventType, obj) {
   const order = findOrderForCharge(obj.payment_intent || obj.charge, obj.metadata);
   if (order) {
     const disputeAmount = ((obj.amount || 0) / 100).toFixed(2);
-    console.warn(`[STRIPE AUDIT WARNING] Disputa aberta para ${order.id}: ${obj.id}`);
+    logWarn(`[STRIPE AUDIT WARNING] Disputa aberta para ${order.id}: ${obj.id}`);
     appendShopOrderAdminNotes(
       order.id,
       `[DISPUTA BANCÁRIA STRIPE] Disputa ${obj.id} (${disputeAmount}€) iniciada em ${nowIso()}`
@@ -397,18 +398,18 @@ async function handleStripeWebhook(req, res) {
   try {
     event = verifyStripeWebhook(rawBody, signature);
   } catch (err) {
-    console.error('[STRIPE WEBHOOK SIGNATURE ERROR]', err.message);
+    logError('[STRIPE WEBHOOK SIGNATURE ERROR]', err.message);
     return sendJson(res, 400, { error: `Webhook Error: ${err.message}` });
   }
 
-  console.log(`[STRIPE WEBHOOK] Evento recebido: ${event.type} (ID: ${event.id})`);
+  logInfo(`[STRIPE WEBHOOK] Evento recebido: ${event.type} (ID: ${event.id})`);
 
   // Deduplicação de eventos (prevenção contra replay). O evento é marcado antes do
   // processamento (bloqueia entregas concorrentes) e desmarcado se falhar, para que o
   // reenvio automático da Stripe possa voltar a processá-lo.
   if (event.id) {
     if (isWebhookEventProcessed(event.id)) {
-      console.log(`[STRIPE WEBHOOK] Evento já processado (deduplicated): ${event.id}`);
+      logInfo(`[STRIPE WEBHOOK] Evento já processado (deduplicated): ${event.id}`);
       return sendJson(res, 200, { received: true, deduplicated: true });
     }
     markWebhookEventProcessed(event.id);
@@ -483,7 +484,7 @@ async function handleConfirmPayment(req, res) {
     // Prevenção contra reutilização de PaymentIntent
     const existingWithRef = getShopOrderByPaymentRef(paymentIntentId);
     if (existingWithRef && existingWithRef.id !== targetOrder.id) {
-      console.warn(
+      logWarn(
         `[CONFIRM PAYMENT WARNING] Reutilização do PaymentIntent ${paymentIntentId} na encomenda ${targetOrder.id} (já associado a ${existingWithRef.id})`
       );
       return sendJson(res, 400, { error: 'Este identificador de pagamento já foi utilizado.' });
@@ -493,21 +494,21 @@ async function handleConfirmPayment(req, res) {
     try {
       pi = await stripe.paymentIntents.retrieve(paymentIntentId);
     } catch (e) {
-      console.error('[CONFIRM PAYMENT ERROR]', e.message);
+      logError('[CONFIRM PAYMENT ERROR]', e.message);
       return sendJson(res, 400, { error: 'Falha ao validar estado do pagamento na Stripe.' });
     }
     if (!pi) {
       return sendJson(res, 400, { error: 'PaymentIntent não encontrado na Stripe.' });
     }
     if ((pi.currency || '').toLowerCase() !== 'eur') {
-      console.warn(`[CONFIRM PAYMENT] Moeda inválida: ${pi.currency} (esperado: eur)`);
+      logWarn(`[CONFIRM PAYMENT] Moeda inválida: ${pi.currency} (esperado: eur)`);
       return sendJson(res, 400, { error: 'Moeda de pagamento inválida.' });
     }
 
     const expectedAmountInCents = toCents(targetOrder.total_amount);
     const receivedAmount = pi.amount_received || pi.amount || 0;
     if (receivedAmount !== expectedAmountInCents) {
-      console.warn(
+      logWarn(
         `[CONFIRM PAYMENT] Valor incorreto: recebido ${receivedAmount}, esperado ${expectedAmountInCents} para ${targetOrder.id}`
       );
       return sendJson(res, 400, { error: 'O valor pago não coincide com o total da encomenda.' });
@@ -515,7 +516,7 @@ async function handleConfirmPayment(req, res) {
 
     const piOrderId = pi.metadata?.order_id;
     if (piOrderId && piOrderId.toUpperCase() !== targetOrder.id.toUpperCase()) {
-      console.warn(
+      logWarn(
         `[CONFIRM PAYMENT] Encomenda no PI (${piOrderId}) não coincide com o pedido (${targetOrder.id})`
       );
       return sendJson(res, 400, {
@@ -1082,7 +1083,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
 
     return false;
   } catch (err) {
-    console.error('[SHOP API ERROR]', err);
+    logError('[SHOP API ERROR]', err);
     return sendJson(res, err.statusCode || 500, {
       error: errorMessage(err, 'Erro interno no servidor da loja.'),
     });

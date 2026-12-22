@@ -7,12 +7,17 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const activeSessions = new Map();
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
+// Chave aleatória por processo para o HMAC de comparação (não é armazenamento de senhas).
+const COMPARE_KEY = crypto.randomBytes(32);
+
 /**
- * Compara duas strings em tempo constante (independente do comprimento).
+ * Compara duas strings em tempo constante (independente do comprimento): ambos os valores
+ * passam por um HMAC com chave secreta, o que dá digests de tamanho fixo para o
+ * timingSafeEqual sem expor o comprimento nem permitir pré-cálculo.
  */
 export function safeEqual(a, b) {
-  const digestA = crypto.createHash('sha256').update(String(a)).digest();
-  const digestB = crypto.createHash('sha256').update(String(b)).digest();
+  const digestA = crypto.createHmac('sha256', COMPARE_KEY).update(String(a)).digest();
+  const digestB = crypto.createHmac('sha256', COMPARE_KEY).update(String(b)).digest();
   return crypto.timingSafeEqual(digestA, digestB);
 }
 

@@ -287,6 +287,8 @@ describe('churrasco', () => {
     const o = churrascoOrder();
     db.confirmChurrascoOrderPayment(o.id, 'pi_s');
     expect(() => db.serveChurrascoItem(o.id, 'gelado')).toThrow(/Item inválido/);
+    expect(() => db.serveChurrascoItem(o.id, '__proto__')).toThrow(/Item inválido/);
+    expect(() => db.serveChurrascoItem(o.id, 'constructor')).toThrow(/Item inválido/);
     expect(() => db.serveChurrascoItem(o.id, 'bifana', 'comer')).toThrow(/Ação inválida/);
     db.db.prepare('UPDATE churrasco_orders SET quantity = 0 WHERE id = ?').run(o.id);
     const served = db.serveChurrascoItem(o.id, 'drink', 'serve', '');

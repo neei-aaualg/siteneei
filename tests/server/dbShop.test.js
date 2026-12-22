@@ -172,6 +172,14 @@ describe('createShopCampaign', () => {
     expect(raw.features).toBe('Lavável');
   });
 
+  it('chaves como __proto__ nas imagens por cor não alteram o protótipo', () => {
+    const p = db.createShopCampaign({ color_images: '{"__proto__":"x.png","Azul":"a.png"}' });
+    expect(Object.getPrototypeOf(p.color_images)).toBe(Object.prototype);
+    expect(p.color_images.Azul).toBe('/a.png');
+    expect({}.polluted).toBeUndefined();
+    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+  });
+
   it('ignora mapas de imagens que não são objetos', () => {
     expect(db.createShopCampaign({ color_images: 5 }).color_images).toEqual({});
     expect(db.createShopCampaign({ color_images: 'null' }).color_images).toEqual({});

@@ -209,7 +209,7 @@ describe('sendOrderConfirmationEmail', () => {
       bundle_selections: [{ item_name: '<u>S</u>', size: '<s>', color: '"c"' }],
     });
     const mail = transports[0].sendMail.mock.calls[0][0];
-    expect(mail.html).not.toMatch(/<img|<a href="https:\/\/phish|<b>L|<i>Azul|<script>|<u>S|<s>/);
+    expect(mail.html).not.toMatch(/<img|<a href="https:\/\/phish|<b>L|<i>Azul|<script|<u>S|<s>/i);
     expect(mail.html).toContain('Eu&lt;img src=x onerror=alert(1)&gt;&quot;');
     expect(mail.html).toContain('&lt;a href=&quot;https://phish.example&quot;&gt;');
     expect(mail.to).toBe('"Eu<img src=x onerror=alert(1)>" <ana@ualg.pt>');

@@ -1517,15 +1517,14 @@ function normalizeColorsField(value) {
 
 function normalizeColorImagesField(value) {
   const parsed = parseJsonField(value, {});
-  const normalized = {};
-  if (parsed && typeof parsed === 'object') {
-    for (const [color, pathVal] of Object.entries(parsed)) {
-      if (typeof pathVal === 'string' && pathVal.trim()) {
-        normalized[color] = normalizeImagePath(pathVal);
-      }
-    }
-  }
-  return JSON.stringify(normalized);
+  const entries =
+    parsed && typeof parsed === 'object'
+      ? Object.entries(parsed)
+          .filter(([, pathVal]) => typeof pathVal === 'string' && pathVal.trim())
+          .map(([color, pathVal]) => [color, normalizeImagePath(pathVal)])
+      : [];
+  // Object.fromEntries cria propriedades próprias (um `__proto__` vindo do pedido não altera o protótipo).
+  return JSON.stringify(Object.fromEntries(entries));
 }
 
 function defaultCampaignFeatures(allowShipping) {
@@ -3526,39 +3525,41 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
   }
 
   const quantity = Number(order.quantity) || 1;
-  const served = {
-    bifana: Number(order.bifanas_served) || 0,
-    drink: Number(order.drinks_served) || 0,
-  };
-  const limits = {
-    bifana: { max: quantity, soldOut: 'Todas as bifanas deste passe já foram servidas.' },
-    drink: { max: quantity * 2, soldOut: 'Todas as bebidas deste passe já foram servidas.' },
-  };
+  // Map em vez de objeto: `item` vem do pedido e não pode tocar em propriedades do protótipo.
+  const served = new Map([
+    ['bifana', Number(order.bifanas_served) || 0],
+    ['drink', Number(order.drinks_served) || 0],
+  ]);
+  const limits = new Map([
+    ['bifana', { max: quantity, soldOut: 'Todas as bifanas deste passe já foram servidas.' }],
+    ['drink', { max: quantity * 2, soldOut: 'Todas as bebidas deste passe já foram servidas.' }],
+  ]);
 
-  const limit = limits[item];
+  const limit = limits.get(item);
   if (!limit) {
     const err = new Error("Item inválido. Utilize 'bifana' ou 'drink'.");
     err.statusCode = 400;
     throw err;
   }
 
+  const current = served.get(item);
   if (action === 'serve') {
-    if (served[item] >= limit.max) {
+    if (current >= limit.max) {
       const err = new Error(limit.soldOut);
       err.statusCode = 400;
       throw err;
     }
-    served[item] += 1;
+    served.set(item, current + 1);
   } else if (action === 'undo') {
-    served[item] = Math.max(0, served[item] - 1);
+    served.set(item, Math.max(0, current - 1));
   } else {
     const err = new Error("Ação inválida. Utilize 'serve' ou 'undo'.");
     err.statusCode = 400;
     throw err;
   }
 
-  const bifanasServed = served.bifana;
-  const drinksServed = served.drink;
+  const bifanasServed = served.get('bifana');
+  const drinksServed = served.get('drink');
   const checkIn = bifanasServed > 0 || drinksServed > 0 ? 1 : 0;
   const now = new Date().toISOString();
   const checkInAt = checkIn ? order.check_in_at || now : null;

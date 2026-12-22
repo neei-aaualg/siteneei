@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { logError, logInfo } from '../logger.js';
 
 function cleanEnvVal(val) {
   if (!val) return '';
@@ -48,22 +49,22 @@ export function getTransporter() {
       },
     });
     cachedConfigKey = currentKey;
-    console.log(`[EMAIL] Transporte SMTP ativo configurado para ${host}:${port} (${user})`);
+    logInfo(`[EMAIL] Transporte SMTP ativo configurado para ${host}:${port} (${user})`);
   } else {
     // Modo Dry-run / Sandbox em desenvolvimento
     transporter = {
       sendMail: async (mailOptions) => {
-        console.log('---------------------------------------------------------');
-        console.log(`[EMAIL SIMULADO (DRY-RUN)] Para: ${mailOptions.to}`);
-        console.log(`Assunto: ${mailOptions.subject}`);
-        console.log(`De: ${mailOptions.from}`);
-        console.log('Corpo do email gerado com sucesso (HTML & Texto Simples).');
-        console.log('---------------------------------------------------------');
+        logInfo('---------------------------------------------------------');
+        logInfo(`[EMAIL SIMULADO (DRY-RUN)] Para: ${mailOptions.to}`);
+        logInfo(`Assunto: ${mailOptions.subject}`);
+        logInfo(`De: ${mailOptions.from}`);
+        logInfo('Corpo do email gerado com sucesso (HTML & Texto Simples).');
+        logInfo('---------------------------------------------------------');
         return { messageId: `mock-${Date.now()}` };
       },
     };
     cachedConfigKey = 'dry-run';
-    console.log('[EMAIL] Credenciais SMTP não configuradas no .env. Ativo em modo DRY-RUN / Log.');
+    logInfo('[EMAIL] Credenciais SMTP não configuradas no .env. Ativo em modo DRY-RUN / Log.');
   }
 
   return transporter;
@@ -379,10 +380,10 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
 
   try {
     const info = await transport.sendMail(mailOptions);
-    console.log(`[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`);
+    logInfo(`[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error(`[EMAIL ERROR] Falha ao enviar email para ${cleanEmail}:`, error);
+    logError(`[EMAIL ERROR] Falha ao enviar email para ${cleanEmail}:`, error);
     return { success: false, error: error.message };
   }
 }

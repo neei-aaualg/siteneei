@@ -374,7 +374,7 @@ describe('GET /api/shop/order-status e /api/shop/track', () => {
     });
 
     const pending = pendingOrder();
-    const t = await call('GET', `/api/shop/track/%23${pending.id}`.replace('%23', '#'));
+    const t = await call('GET', `/api/shop/track/#${pending.id}`);
     expect(t.body.orderId).toBe(pending.id);
     expect(t.body.shippingAddress).toBeNull();
   });
@@ -443,10 +443,7 @@ describe('POST /api/shop/confirm-payment', () => {
     const p = pendingOrder();
     const r = await call('POST', '/api/shop/confirm-payment', { body: { orderId: p.id } });
     expect(r.body.success).toBe(true);
-    expect(console.error).toHaveBeenCalledWith(
-      expect.stringContaining('CONFIRM EMAIL ERROR'),
-      'smtp'
-    );
+    expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/CONFIRM EMAIL ERROR.*smtp$/));
   });
 
   describe('modo real (validação na Stripe)', () => {
@@ -791,7 +788,7 @@ describe('POST /api/webhooks/stripe', () => {
       });
       await webhook('payment_intent.succeeded', { id: 'pi_ch3', metadata: { order_id: c.id } });
       await vi.waitFor(() =>
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('bilhete'), 'smtp')
+        expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/bilhete.*smtp$/))
       );
     });
 
