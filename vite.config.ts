@@ -81,6 +81,18 @@ function activitiesApiPlugin() {
   };
 }
 
+const VENDOR_CHUNKS: Record<string, string> = {
+  react: 'react',
+  'react-dom': 'react',
+  'react-router': 'react',
+  'react-router-dom': 'react',
+  scheduler: 'react',
+  'lucide-react': 'icons',
+  'qr-code-styling': 'qr',
+  jszip: 'qr',
+  'canvas-confetti': 'qr',
+};
+
 export default defineConfig({
   publicDir: 'public',
   server: {
@@ -90,19 +102,20 @@ export default defineConfig({
   plugins: [react(), activitiesApiPlugin()],
   build: {
     outDir: 'build',
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          icons: ['lucide-react'],
-          qr: ['qr-code-styling', 'jszip', 'canvas-confetti'],
+        // Vite 8 (Rolldown) só aceita manualChunks como função.
+        manualChunks(id: string) {
+          const pkg = /node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id)?.[1];
+          if (!pkg) return undefined;
+          return VENDOR_CHUNKS[pkg];
         },
       },
     },
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, '.'),
     },
   },
 });

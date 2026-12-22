@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Github, Linkedin, Mail, MapPin, ExternalLink, Instagram, Facebook } from 'lucide-react';
+import { Mail, MapPin, ExternalLink } from 'lucide-react';
+import { Github, Linkedin, Instagram, Facebook } from './BrandIcons';
 
 const DiscordIcon: React.FC<{ size?: number; className?: string }> = ({
   size = 20,
