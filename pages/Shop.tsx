@@ -24,13 +24,13 @@ import {
   Layers,
   Tag,
   Filter,
-  Instagram,
   ExternalLink,
   CreditCard,
   ChevronLeft,
   Shirt,
   Palette,
 } from 'lucide-react';
+import { Instagram } from '../components/BrandIcons';
 import {
   ShopCampaign,
   SweatSize,

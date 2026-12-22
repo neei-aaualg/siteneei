@@ -106,7 +106,22 @@ describe('calendarHelpers', () => {
         ...baseActivity,
         title: 'Atividade com Título Longo para Testar o Nome do Ficheiro!',
       } as Activity;
-      expect(() => downloadIcsCalendarFile(activity)).not.toThrow();
+      // O Vitest 5.1 não consegue ler Blobs do jsdom 31 no createObjectURL do ambiente,
+      // por isso o URL do objeto é simulado e verifica-se o download criado.
+      const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:ics');
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+      try {
+        expect(() => downloadIcsCalendarFile(activity)).not.toThrow();
+        const blob = createUrl.mock.calls[0][0] as Blob;
+        expect(blob).toBeInstanceOf(Blob);
+        expect(blob.type).toBe('text/calendar;charset=utf-8');
+        const link = click.mock.contexts[0] as HTMLAnchorElement;
+        expect(link.href).toBe('blob:ics');
+        expect(link.getAttribute('download')).toBe('atividade_com_titulo_longo_par.ics');
+      } finally {
+        createUrl.mockRestore();
+        click.mockRestore();
+      }
     });
 
     it('ignora silenciosamente quando a data está vazia', () => {
