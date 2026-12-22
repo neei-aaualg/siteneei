@@ -319,8 +319,7 @@ function isShopRoute(pathname) {
   return (
     pathname.startsWith('/api/shop/') ||
     pathname.startsWith('/api/admin/shop/') ||
-    pathname === '/api/webhooks/stripe' ||
-    pathname === '/api/webhooks/ifthenpay'
+    pathname === '/api/webhooks/stripe'
   );
 }
 

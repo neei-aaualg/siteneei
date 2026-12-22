@@ -106,7 +106,6 @@ describe('createRequestHandler - encaminhamento', () => {
     ['/api/shop/campaign', 'shop'],
     ['/api/admin/shop/stats', 'shop'],
     ['/api/webhooks/stripe', 'shop'],
-    ['/api/webhooks/ifthenpay', 'shop'],
     ['/api/churrasco/status', 'churrasco'],
     ['/api/admin/churrasco', 'churrasco'],
     ['/api/activities', 'activities'],

@@ -7,11 +7,7 @@ const HOUR = 60 * MINUTE;
 const isRead = (method) => method === 'GET' || method === 'HEAD';
 
 const LOGIN_PATHS = new Set(['/api/admin/login', '/api/churrasco-admin/login']);
-const WEBHOOK_PATHS = new Set([
-  '/api/webhooks/stripe',
-  '/api/webhooks/ifthenpay',
-  '/api/shop/webhook',
-]);
+const WEBHOOK_PATHS = new Set(['/api/webhooks/stripe']);
 // Endpoints que criam recursos, sessões de pagamento ou enviam emails
 const CREATE_PATHS = new Set([
   '/api/shop/checkout',

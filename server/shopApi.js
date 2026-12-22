@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { readJsonBody, readRawBody, sendJson } from './api.js';
 import { verifyAdminToken, verifyAdminTokenString } from './auth.js';
 import { getCanonicalAppUrl } from './security.js';
@@ -48,6 +49,482 @@ import {
   isPaymentSandbox,
 } from './services/paymentService.js';
 import { getStripeClient, isStripeSandbox } from './services/stripeService.js';
+import { confirmChurrascoOrderPayment } from './db.js';
+import { sendChurrascoTicketEmail } from './churrascoApi.js';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const DEFAULT_ITEM_NAME = 'Sweat Oficial Engenharia Informática';
+const DEFAULT_PICKUP_LOCATION = 'Gabinete NEEI (Sala 0.18, Edifício 1, Campus de Gambelas)';
+
+export function errorMessage(err, fallback) {
+  return err?.message || fallback;
+}
+
+function wantsAdminPreview(searchParams) {
+  const value = searchParams?.get('admin_preview');
+  return value === '1' || value === 'true';
+}
+
+/** Pré-visualização de administrador (loja de teste) num pedido de checkout. */
+function isAdminPreviewCheckout(req, body) {
+  const isAdmin =
+    verifyAdminToken(req) || Boolean(body.adminToken && verifyAdminTokenString(body.adminToken));
+  return Boolean(isAdmin && body.adminPreview && isShowTestShopEnv());
+}
+
+/** Metadados comuns enviados à Stripe para reconstruir/validar a encomenda. */
+export function buildPaymentMetadata(order, isAdminPreview) {
+  return {
+    order_id: order.id,
+    student_name: order.student_name,
+    student_email: order.student_email,
+    phone_number: order.phone_number,
+    nif: order.nif || '',
+    size: order.size,
+    color: order.color || 'Preto',
+    delivery_type: order.delivery_type,
+    shipping_address: order.shipping_address || '',
+    shipping_postal_code: order.shipping_postal_code || '',
+    shipping_city: order.shipping_city || '',
+    item_price: String(order.item_price),
+    shipping_fee: String(order.shipping_fee),
+    payment_fee: String(order.payment_fee || 0),
+    total_amount: String(order.total_amount),
+    is_admin_preview: isAdminPreview ? '1' : '0',
+  };
+}
+
+/** Envia o email de confirmação se ainda não foi enviado, sem nunca falhar o pedido. */
+async function sendConfirmationOnce(order, tag) {
+  if (!order || order.email_sent) return;
+  try {
+    const emailResult = await sendOrderConfirmationEmail(order);
+    if (emailResult?.success) {
+      updateShopOrderEmailSent(order.id);
+    }
+  } catch (mailErr) {
+    console.error(`[${tag}] Falha no disparo do email:`, mailErr.message);
+  }
+}
+
+/** Neutraliza fórmulas (CSV injection) e escapa aspas numa célula CSV. */
+export function csvCell(value) {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+const toCents = (amount) => Math.round(Number(amount) * 100);
+const nowIso = () => new Date().toISOString();
+
+function isChurrascoPayment(orderId, metadata) {
+  return orderId.startsWith('churr_') || metadata?.type === 'churrasco';
+}
+
+function confirmChurrascoFromStripe(res, orderId, paymentRef, via) {
+  try {
+    const confirmed = confirmChurrascoOrderPayment(orderId, paymentRef);
+    if (!confirmed.email_sent) {
+      sendChurrascoTicketEmail(confirmed).catch((err) => {
+        console.warn('[STRIPE WEBHOOK] Falha no email do bilhete:', err.message);
+      });
+    }
+    console.log(`[STRIPE WEBHOOK] Passe Churrasco ${orderId} pago com sucesso via ${via}`);
+    return sendJson(res, 200, { received: true, churrasco: true });
+  } catch (err) {
+    console.error(`[STRIPE WEBHOOK ERROR] Churrasco ${orderId}:`, err.message);
+    return sendJson(res, 400, { error: err.message });
+  }
+}
+
+/**
+ * Reconstrói uma encomenda a partir dos metadados quando não existe em BD nem em cache
+ * (ex: reinício do servidor). Nunca confia no montante dos metadados: recalcula-o a partir
+ * da campanha ativa e exige que coincida com o valor efetivamente pago.
+ */
+function reconstructOrderFromStripe(orderId, fields, paidAmount) {
+  const campaign = getActiveShopCampaign();
+  const studentEmail = fields.studentEmail.trim().toLowerCase();
+  const studentName = fields.studentName.trim();
+  const size = fields.size.toUpperCase().trim();
+  const deliveryType = fields.deliveryType === 'shipping' ? 'shipping' : 'pickup';
+
+  if (
+    !campaign ||
+    studentName.length < 3 ||
+    !EMAIL_REGEX.test(studentEmail) ||
+    !campaign.sizes_available.includes(size)
+  ) {
+    console.error('[STRIPE WEBHOOK SECURITY] Rejeitado fallback: metadados inválidos');
+    return { error: 'Metadados inválidos para criação da encomenda' };
+  }
+
+  const itemPrice = campaign.item_price;
+  const shippingFee = deliveryType === 'shipping' ? campaign.shipping_fee : 0;
+  const paymentFee = calculatePaymentFee(itemPrice + shippingFee);
+  const expectedTotal = Math.round((itemPrice + shippingFee + paymentFee) * 100) / 100;
+  const expectedCents = toCents(expectedTotal);
+
+  if (paidAmount !== expectedCents) {
+    console.error(
+      `[STRIPE WEBHOOK SECURITY] Rejeitado fallback: valor recebido ${paidAmount} != esperado ${expectedCents}`
+    );
+    return { error: 'Montante forjado ou inconsistente com a campanha' };
+  }
+
+  return {
+    order: {
+      id: orderId,
+      campaign_id: campaign.id,
+      item_name: campaign.item_name || DEFAULT_ITEM_NAME,
+      student_name: studentName,
+      student_email: studentEmail,
+      phone_number: fields.phone,
+      nif: fields.nif || 'Consumidor Final',
+      size,
+      color: fields.color || 'Preto',
+      delivery_type: deliveryType,
+      shipping_address: fields.shippingAddress || null,
+      shipping_postal_code: fields.shippingPostalCode || null,
+      shipping_city: fields.shippingCity || null,
+      item_price: itemPrice,
+      shipping_fee: shippingFee,
+      payment_fee: paymentFee,
+      total_amount: expectedTotal,
+      isAdminPreview: fields.isAdminPreview,
+    },
+  };
+}
+
+function metadataFields(meta, overrides) {
+  return {
+    studentEmail: meta.student_email || '',
+    studentName: meta.student_name || '',
+    size: meta.size || '',
+    deliveryType: meta.delivery_type,
+    phone: meta.phone_number || '',
+    nif: meta.nif,
+    color: meta.color,
+    shippingAddress: meta.shipping_address,
+    shippingPostalCode: meta.shipping_postal_code,
+    shippingCity: meta.shipping_city,
+    isAdminPreview: meta.is_admin_preview === '1',
+    ...overrides,
+  };
+}
+
+/**
+ * Regista o pagamento Stripe de uma encomenda da loja (PaymentIntent ou Checkout Session),
+ * validando reutilização da referência e o montante pago.
+ */
+async function settleShopPayment(res, { orderId, paymentRef, paidAmount, fields }) {
+  const existingWithRef = getShopOrderByPaymentRef(paymentRef);
+  if (existingWithRef && existingWithRef.id !== orderId) {
+    console.warn(
+      `[STRIPE WEBHOOK SECURITY] Reutilização de ${paymentRef} na encomenda ${orderId} (já pertence a ${existingWithRef.id})`
+    );
+    return sendJson(res, 400, { error: 'Referência de pagamento já associada a outra encomenda' });
+  }
+
+  let order = getShopOrderById(orderId);
+  const pendingOrder = getPendingShopOrder(orderId);
+  const targetOrder = order || pendingOrder;
+
+  if (targetOrder) {
+    const expectedCents = toCents(targetOrder.total_amount);
+    if (paidAmount !== expectedCents) {
+      console.error(
+        `[STRIPE WEBHOOK SECURITY] Discrepância de montante para ${orderId}: recebido ${paidAmount}, esperado ${expectedCents}`
+      );
+      return sendJson(res, 400, { error: 'Montante pago não coincide com a encomenda' });
+    }
+    if (!order) {
+      order = recordPaidShopOrder(pendingOrder, paymentRef, nowIso());
+    } else if (order.payment_status !== 'paid') {
+      order = updateShopOrderPaymentStatus(order.id, 'paid', paymentRef, nowIso());
+    }
+  } else {
+    const rebuilt = reconstructOrderFromStripe(orderId, fields, paidAmount);
+    if (rebuilt.error) {
+      return sendJson(res, 400, { error: rebuilt.error });
+    }
+    order = recordPaidShopOrder(rebuilt.order, paymentRef, nowIso());
+  }
+
+  await sendConfirmationOnce(order, 'WEBHOOK ERROR');
+  return sendJson(res, 200, { received: true });
+}
+
+async function handlePaymentIntentSucceeded(res, paymentIntent) {
+  const metadata = paymentIntent.metadata || {};
+  const orderId = metadata.order_id;
+
+  // Em modo real, confirma diretamente na API Stripe para prevenir spoofing
+  if (!isStripeSandbox() && paymentIntent.id) {
+    const stripe = getStripeClient();
+    if (stripe) {
+      try {
+        const verifiedPi = await stripe.paymentIntents.retrieve(paymentIntent.id);
+        if (verifiedPi?.status !== 'succeeded') {
+          console.warn('[STRIPE WEBHOOK] PaymentIntent não confirmado:', paymentIntent.id);
+          return sendJson(res, 400, { error: 'PaymentIntent status not succeeded' });
+        }
+      } catch (vErr) {
+        console.error('[STRIPE WEBHOOK VERIFY ERROR]', vErr.message);
+        return sendJson(res, 400, { error: 'Falha ao validar PaymentIntent na Stripe' });
+      }
+    }
+  }
+
+  if (paymentIntent.currency && paymentIntent.currency.toLowerCase() !== 'eur') {
+    console.warn(`[STRIPE WEBHOOK] Moeda inválida: ${paymentIntent.currency}`);
+    return sendJson(res, 400, { error: 'Moeda inválida' });
+  }
+
+  if (!orderId) return sendJson(res, 200, { received: true });
+
+  if (isChurrascoPayment(orderId, metadata)) {
+    return confirmChurrascoFromStripe(res, orderId, paymentIntent.id, 'PaymentIntent');
+  }
+
+  return settleShopPayment(res, {
+    orderId,
+    paymentRef: paymentIntent.id,
+    paidAmount: paymentIntent.amount_received || paymentIntent.amount || 0,
+    fields: metadataFields(metadata),
+  });
+}
+
+async function handleCheckoutSessionPaid(res, session) {
+  // Em pagamentos assíncronos, checkout.session.completed pode chegar ainda sem pagamento
+  if (session.payment_status !== 'paid') {
+    console.log(
+      `[STRIPE WEBHOOK] Sessão ${session.id} ainda não paga (payment_status: ${session.payment_status})`
+    );
+    return sendJson(res, 200, { received: true, payment_status: session.payment_status });
+  }
+
+  const metadata = session.metadata || {};
+  const customer = session.customer_details || {};
+  const orderId = session.client_reference_id || metadata.order_id;
+  const paymentRef = session.payment_intent || session.id;
+
+  if (session.currency && session.currency.toLowerCase() !== 'eur') {
+    console.warn(`[STRIPE WEBHOOK] Moeda inválida na sessão: ${session.currency}`);
+    return sendJson(res, 400, { error: 'Moeda inválida' });
+  }
+
+  if (!orderId) return sendJson(res, 200, { received: true });
+
+  if (isChurrascoPayment(orderId, metadata)) {
+    return confirmChurrascoFromStripe(res, orderId, paymentRef, 'Checkout');
+  }
+
+  return settleShopPayment(res, {
+    orderId,
+    paymentRef,
+    paidAmount: session.amount_total || 0,
+    fields: metadataFields(metadata, {
+      studentEmail: metadata.student_email || customer.email || session.customer_email || '',
+      studentName: metadata.student_name || customer.name || '',
+      size: metadata.size || 'M',
+      phone: metadata.phone_number || customer.phone || '',
+      isAdminPreview: false,
+    }),
+  });
+}
+
+function markUnpaidOrder(obj, status, eventType) {
+  const orderId = obj.metadata?.order_id || obj.client_reference_id;
+  const order = orderId ? getShopOrderById(orderId) : null;
+  if (order && order.payment_status !== 'paid') {
+    updateShopOrderPaymentStatus(orderId, status);
+    console.log(`[STRIPE WEBHOOK] Encomenda ${orderId} marcada como ${status} (${eventType})`);
+  }
+}
+
+function findOrderForCharge(paymentRef, metadata) {
+  return (
+    getShopOrderByPaymentRef(paymentRef) ||
+    (metadata?.order_id ? getShopOrderById(metadata.order_id) : null)
+  );
+}
+
+function recordChargeAudit(eventType, obj) {
+  if (eventType === 'charge.refunded') {
+    const order = findOrderForCharge(obj.payment_intent || obj.id, obj.metadata);
+    if (order) {
+      const refundAmount = ((obj.amount_refunded || 0) / 100).toFixed(2);
+      console.log(`[STRIPE AUDIT] Reembolso registado para ${order.id}: ${refundAmount}€`);
+      appendShopOrderAdminNotes(
+        order.id,
+        `[REEMBOLSO STRIPE] Valor: ${refundAmount}€ em ${nowIso()}`
+      );
+    }
+    return;
+  }
+
+  const order = findOrderForCharge(obj.payment_intent || obj.charge, obj.metadata);
+  if (order) {
+    const disputeAmount = ((obj.amount || 0) / 100).toFixed(2);
+    console.warn(`[STRIPE AUDIT WARNING] Disputa aberta para ${order.id}: ${obj.id}`);
+    appendShopOrderAdminNotes(
+      order.id,
+      `[DISPUTA BANCÁRIA STRIPE] Disputa ${obj.id} (${disputeAmount}€) iniciada em ${nowIso()}`
+    );
+  }
+}
+
+const FAILED_PAYMENT_EVENTS = new Set([
+  'payment_intent.payment_failed',
+  'payment_intent.canceled',
+  'checkout.session.async_payment_failed',
+]);
+const SESSION_PAID_EVENTS = new Set([
+  'checkout.session.completed',
+  'checkout.session.async_payment_succeeded',
+]);
+const CHARGE_AUDIT_EVENTS = new Set(['charge.refunded', 'charge.dispute.created']);
+
+async function handleStripeWebhook(req, res) {
+  const signature = req.headers['stripe-signature'];
+  const rawBody = await readRawBody(req);
+  let event;
+
+  try {
+    event = verifyStripeWebhook(rawBody, signature);
+  } catch (err) {
+    console.error('[STRIPE WEBHOOK SIGNATURE ERROR]', err.message);
+    return sendJson(res, 400, { error: `Webhook Error: ${err.message}` });
+  }
+
+  console.log(`[STRIPE WEBHOOK] Evento recebido: ${event.type} (ID: ${event.id})`);
+
+  // Deduplicação de eventos (prevenção contra replay)
+  if (event.id) {
+    if (isWebhookEventProcessed(event.id)) {
+      console.log(`[STRIPE WEBHOOK] Evento já processado (deduplicated): ${event.id}`);
+      return sendJson(res, 200, { received: true, deduplicated: true });
+    }
+    markWebhookEventProcessed(event.id);
+  }
+
+  const obj = event.data?.object || {};
+
+  if (event.type === 'payment_intent.succeeded') {
+    return handlePaymentIntentSucceeded(res, obj);
+  }
+  if (SESSION_PAID_EVENTS.has(event.type)) {
+    return handleCheckoutSessionPaid(res, obj);
+  }
+  if (FAILED_PAYMENT_EVENTS.has(event.type)) {
+    markUnpaidOrder(obj, 'failed', event.type);
+  } else if (event.type === 'checkout.session.expired') {
+    markUnpaidOrder(obj, 'expired', event.type);
+  } else if (CHARGE_AUDIT_EVENTS.has(event.type)) {
+    recordChargeAudit(event.type, obj);
+  }
+
+  return sendJson(res, 200, { received: true });
+}
+
+/**
+ * Confirma o pagamento após conclusão no widget/redirect, validando-o na Stripe.
+ */
+async function handleConfirmPayment(req, res) {
+  const body = await readJsonBody(req);
+  const { orderId, paymentIntentId } = body;
+
+  if (!orderId) {
+    return sendJson(res, 400, { error: 'orderId é obrigatório' });
+  }
+
+  let order = getShopOrderById(orderId);
+  if (order && order.payment_status === 'paid') {
+    return sendJson(res, 200, { success: true, order });
+  }
+
+  const pending = getPendingShopOrder(orderId);
+  if (!pending && !order) {
+    return sendJson(res, 404, { error: 'Encomenda não encontrada ou já expirada.' });
+  }
+
+  const targetOrder = order || pending;
+  let isPaid = false;
+  let confirmedRef = paymentIntentId;
+
+  // Fail-closed: em produção NUNCA aceita pagamentos sem validação na Stripe
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd && isStripeSandbox()) {
+    isPaid = true;
+    confirmedRef = paymentIntentId || `client-confirmed-${Date.now()}`;
+  } else if (paymentIntentId) {
+    const stripe = getStripeClient();
+    if (!stripe) {
+      return sendJson(res, 500, { error: 'Serviço de pagamentos não configurado no servidor.' });
+    }
+
+    // Prevenção contra reutilização de PaymentIntent
+    const existingWithRef = getShopOrderByPaymentRef(paymentIntentId);
+    if (existingWithRef && existingWithRef.id !== targetOrder.id) {
+      console.warn(
+        `[CONFIRM PAYMENT WARNING] Reutilização do PaymentIntent ${paymentIntentId} na encomenda ${targetOrder.id} (já associado a ${existingWithRef.id})`
+      );
+      return sendJson(res, 400, { error: 'Este identificador de pagamento já foi utilizado.' });
+    }
+
+    let pi;
+    try {
+      pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+    } catch (e) {
+      console.error('[CONFIRM PAYMENT ERROR]', e.message);
+      return sendJson(res, 400, { error: 'Falha ao validar estado do pagamento na Stripe.' });
+    }
+    if (!pi) {
+      return sendJson(res, 400, { error: 'PaymentIntent não encontrado na Stripe.' });
+    }
+    if ((pi.currency || '').toLowerCase() !== 'eur') {
+      console.warn(`[CONFIRM PAYMENT] Moeda inválida: ${pi.currency} (esperado: eur)`);
+      return sendJson(res, 400, { error: 'Moeda de pagamento inválida.' });
+    }
+
+    const expectedAmountInCents = toCents(targetOrder.total_amount);
+    const receivedAmount = pi.amount_received || pi.amount || 0;
+    if (receivedAmount !== expectedAmountInCents) {
+      console.warn(
+        `[CONFIRM PAYMENT] Valor incorreto: recebido ${receivedAmount}, esperado ${expectedAmountInCents} para ${targetOrder.id}`
+      );
+      return sendJson(res, 400, { error: 'O valor pago não coincide com o total da encomenda.' });
+    }
+
+    const piOrderId = pi.metadata?.order_id;
+    if (piOrderId && piOrderId.toUpperCase() !== targetOrder.id.toUpperCase()) {
+      console.warn(
+        `[CONFIRM PAYMENT] Encomenda no PI (${piOrderId}) não coincide com o pedido (${targetOrder.id})`
+      );
+      return sendJson(res, 400, {
+        error: 'Identificador de encomenda não corresponde a este pagamento.',
+      });
+    }
+
+    if (pi.status === 'succeeded') {
+      isPaid = true;
+      confirmedRef = pi.id;
+    }
+  }
+
+  if (!isPaid) {
+    return sendJson(res, 400, { error: 'Pagamento ainda não confirmado pela rede.' });
+  }
+
+  order = order
+    ? updateShopOrderPaymentStatus(order.id, 'paid', confirmedRef)
+    : recordPaidShopOrder(pending, confirmedRef);
+  await sendConfirmationOnce(order, 'CONFIRM EMAIL ERROR');
+  return sendJson(res, 200, { success: true, order });
+}
 
 /**
  * Roteador de endpoints da Loja e Encomendas de Sweats
@@ -61,25 +538,21 @@ export async function handleShopApi(req, res, pathname, searchParams) {
 
     // 1. GET /api/shop/campaign - Obter dados da campanha ativa
     if (pathname === '/api/shop/campaign' && req.method === 'GET') {
-      const isAdmin = verifyAdminToken(req);
-      const wantsPreview =
-        searchParams?.get('admin_preview') === '1' || searchParams?.get('admin_preview') === 'true';
-      const isSweatsAvailable = isSweatsAvailableEnv();
       const isTestShopAllowed = isShowTestShopEnv();
-      const isAdminPreview = Boolean(isAdmin && wantsPreview && isTestShopAllowed);
+      const isAdminPreview = Boolean(
+        verifyAdminToken(req) && wantsAdminPreview(searchParams) && isTestShopAllowed
+      );
 
       const campaign = getActiveShopCampaign(isAdminPreview);
-      const campaigns = getActiveShopCampaigns(isAdminPreview);
       if (!campaign) {
         return sendJson(res, 404, { error: 'Nenhuma campanha ativa no momento.' });
       }
 
       return sendJson(res, 200, {
         campaign,
-        campaigns,
-        sweatsAvailable: isAdminPreview
-          ? true
-          : Boolean(campaign.is_available) && isSweatsAvailable,
+        campaigns: getActiveShopCampaigns(isAdminPreview),
+        sweatsAvailable:
+          isAdminPreview || (Boolean(campaign.is_available) && isSweatsAvailableEnv()),
         isSandbox: isPaymentSandbox(),
         isAdminPreview,
         showTestShop: isTestShopAllowed,
@@ -88,25 +561,17 @@ export async function handleShopApi(req, res, pathname, searchParams) {
 
     // 1b. GET /api/shop/products - Obter todos os produtos/artigos ativos
     if (pathname === '/api/shop/products' && req.method === 'GET') {
-      const isAdmin = verifyAdminToken(req);
-      const wantsPreview =
-        searchParams?.get('admin_preview') === '1' || searchParams?.get('admin_preview') === 'true';
-      const isTestShopAllowed = isShowTestShopEnv();
-      const isAdminPreview = Boolean(isAdmin && wantsPreview && isTestShopAllowed);
-      const products = getActiveShopCampaigns(isAdminPreview);
-      return sendJson(res, 200, { products });
+      const isAdminPreview = Boolean(
+        verifyAdminToken(req) && wantsAdminPreview(searchParams) && isShowTestShopEnv()
+      );
+      return sendJson(res, 200, { products: getActiveShopCampaigns(isAdminPreview) });
     }
 
-    // 2. POST /api/shop/create-payment-intent - Preparar encomenda em memória + criar PaymentIntent Stripe
+    // 2. POST /api/shop/create-payment-intent - Preparar encomenda em memória + criar PaymentIntent
     // NUNCA grava na tabela da BD a menos que esteja já pago e confirmado
     if (pathname === '/api/shop/create-payment-intent' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const isTestShopAllowed = isShowTestShopEnv();
-      const isAdmin =
-        verifyAdminToken(req) || (body.adminToken && verifyAdminTokenString(body.adminToken));
-      const isAdminPreview = Boolean(isAdmin && body.adminPreview && isTestShopAllowed);
-
-      // Apenas prepara em memória e valida dados (não grava na BD)
+      const isAdminPreview = isAdminPreviewCheckout(req, body);
       const order = preparePendingShopOrder(body, isAdminPreview);
 
       const paymentResult = await createAutomaticPaymentIntent({
@@ -118,28 +583,11 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         shippingAddress: order.shipping_address,
         shippingPostalCode: order.shipping_postal_code,
         shippingCity: order.shipping_city,
-        description: isAdminPreview
-          ? `NEEI - ${order.item_name} ${order.size} (Modo Teste 50c)`
-          : `NEEI - ${order.item_name} ${order.size}`,
+        description: `NEEI - ${order.item_name} ${order.size}${isAdminPreview ? ' (Modo Teste 50c)' : ''}`,
         metadata: {
-          order_id: order.id,
+          ...buildPaymentMetadata(order, isAdminPreview),
           campaign_id: order.campaign_id,
           item_name: order.item_name,
-          student_name: order.student_name,
-          student_email: order.student_email,
-          phone_number: order.phone_number,
-          nif: order.nif || '',
-          size: order.size,
-          color: order.color || 'Preto',
-          delivery_type: order.delivery_type,
-          shipping_address: order.shipping_address || '',
-          shipping_postal_code: order.shipping_postal_code || '',
-          shipping_city: order.shipping_city || '',
-          item_price: String(order.item_price),
-          shipping_fee: String(order.shipping_fee),
-          payment_fee: String(order.payment_fee || 0),
-          total_amount: String(order.total_amount),
-          is_admin_preview: isAdminPreview ? '1' : '0',
           bundle_selections: order.bundle_selections
             ? JSON.stringify(order.bundle_selections).slice(0, 500)
             : '',
@@ -148,7 +596,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
 
       if (!paymentResult.success) {
         return sendJson(res, 400, {
-          error: paymentResult.message || 'Falha ao criar pedido de pagamento.',
+          error: errorMessage(paymentResult, 'Falha ao criar pedido de pagamento.'),
         });
       }
 
@@ -161,7 +609,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         itemName: order.item_name,
         itemPrice: order.item_price,
         shippingFee: order.shipping_fee,
-        paymentFee: order.payment_fee || 0,
+        paymentFee: order.payment_fee,
         totalAmount: order.total_amount,
         clientSecret: paymentResult.clientSecret,
         publishableKey: paymentResult.publishableKey,
@@ -175,14 +623,9 @@ export async function handleShopApi(req, res, pathname, searchParams) {
     // 3. POST /api/shop/checkout - Iniciar pagamento direto MB WAY
     if (pathname === '/api/shop/checkout' && req.method === 'POST') {
       const body = await readJsonBody(req);
-      const isTestShopAllowed = isShowTestShopEnv();
-      const isAdmin =
-        verifyAdminToken(req) || (body.adminToken && verifyAdminTokenString(body.adminToken));
-      const isAdminPreview = Boolean(isAdmin && body.adminPreview && isTestShopAllowed);
-
+      const isAdminPreview = isAdminPreviewCheckout(req, body);
       const order = preparePendingShopOrder(body, isAdminPreview);
 
-      // Inicia pagamento via Stripe
       const paymentResult = await initiateMbWayPayment({
         orderId: order.id,
         amount: order.total_amount,
@@ -190,34 +633,16 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         studentEmail: order.student_email,
         studentName: order.student_name,
         description: `NEEI - Sweat ${order.size}`,
-        metadata: {
-          order_id: order.id,
-          student_name: order.student_name,
-          student_email: order.student_email,
-          phone_number: order.phone_number,
-          nif: order.nif || '',
-          size: order.size,
-          color: order.color || 'Preto',
-          delivery_type: order.delivery_type,
-          shipping_address: order.shipping_address || '',
-          shipping_postal_code: order.shipping_postal_code || '',
-          shipping_city: order.shipping_city || '',
-          item_price: String(order.item_price),
-          shipping_fee: String(order.shipping_fee),
-          payment_fee: String(order.payment_fee || 0),
-          total_amount: String(order.total_amount),
-          is_admin_preview: isAdminPreview ? '1' : '0',
-        },
+        metadata: buildPaymentMetadata(order, isAdminPreview),
       });
 
       if (!paymentResult.success) {
         return sendJson(res, 400, {
-          error: paymentResult.message || 'Falha ao solicitar pagamento.',
+          error: errorMessage(paymentResult, 'Falha ao solicitar pagamento.'),
         });
       }
 
-      const paymentRef = paymentResult.paymentIntentId || paymentResult.requestId;
-      order.payment_ref = paymentRef;
+      order.payment_ref = paymentResult.paymentIntentId || paymentResult.requestId;
       pendingOrdersCache.set(order.id, order);
 
       return sendJson(res, 201, {
@@ -226,7 +651,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         itemName: order.item_name,
         itemPrice: order.item_price,
         shippingFee: order.shipping_fee,
-        paymentFee: order.payment_fee || 0,
+        paymentFee: order.payment_fee,
         totalAmount: order.total_amount,
         phoneNumber: order.phone_number,
         expiresInSeconds: paymentResult.expiresInSeconds || 300,
@@ -251,7 +676,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
 
       if (!sessionResult.success) {
         return sendJson(res, 400, {
-          error: sessionResult.message || 'Erro ao gerar sessão de pagamento Stripe.',
+          error: errorMessage(sessionResult, 'Erro ao gerar sessão de pagamento Stripe.'),
         });
       }
 
@@ -266,31 +691,17 @@ export async function handleShopApi(req, res, pathname, searchParams) {
       });
     }
 
-    // 5. GET /api/shop/order-status/:id ou /api/shop/track/:id - Consultar e rastrear estado da encomenda
-    if (
-      (pathname.startsWith('/api/shop/order-status/') || pathname.startsWith('/api/shop/track/')) &&
-      req.method === 'GET'
-    ) {
-      const rawId = decodeURIComponent(
-        pathname.startsWith('/api/shop/order-status/')
-          ? pathname.replace('/api/shop/order-status/', '')
-          : pathname.replace('/api/shop/track/', '')
-      ).trim();
-      const orderId = rawId.replace(/^#/, '');
-
-      let order = getShopOrderById(orderId);
-      if (!order) {
-        order = getPendingShopOrder(orderId);
-      }
+    // 5. GET /api/shop/order-status/:id ou /api/shop/track/:id - Consultar estado da encomenda
+    const trackMatch = /^\/api\/shop\/(?:order-status|track)\/(.*)$/.exec(pathname);
+    if (trackMatch && req.method === 'GET') {
+      const orderId = trackMatch[1].trim().replace(/^#/, '');
+      const order = getShopOrderById(orderId) || getPendingShopOrder(orderId);
 
       if (!order) {
         return sendJson(res, 404, { error: 'Encomenda não encontrada.' });
       }
 
       const campaign = getActiveShopCampaign();
-      const pickupLocation =
-        campaign?.pickup_location || 'Gabinete NEEI (Sala 0.18, Edifício 1, Campus de Gambelas)';
-
       return sendJson(res, 200, {
         orderId: order.id,
         paymentStatus: order.payment_status,
@@ -298,7 +709,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         paidAt: order.paid_at || null,
         createdAt: order.created_at || null,
         studentName: order.student_name,
-        itemName: order.item_name || 'Sweat Oficial Engenharia Informática',
+        itemName: order.item_name || DEFAULT_ITEM_NAME,
         size: order.size,
         color: order.color || 'Preto',
         itemPrice: order.item_price,
@@ -309,637 +720,43 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         shippingAddress: order.shipping_address || null,
         shippingPostalCode: order.shipping_postal_code || null,
         shippingCity: order.shipping_city || null,
-        pickupLocation,
+        pickupLocation: campaign?.pickup_location || DEFAULT_PICKUP_LOCATION,
         bundle_selections: order.bundle_selections,
       });
     }
 
-    // 6. POST /api/shop/confirm-payment - Validação e registo do pagamento após conclusão no widget/redirect
+    // 6. POST /api/shop/confirm-payment
     if (pathname === '/api/shop/confirm-payment' && req.method === 'POST') {
-      const body = await readJsonBody(req);
-      const { orderId, paymentIntentId } = body;
-
-      if (!orderId) {
-        return sendJson(res, 400, { error: 'orderId é obrigatório' });
-      }
-
-      let order = getShopOrderById(orderId);
-      if (order && order.payment_status === 'paid') {
-        return sendJson(res, 200, { success: true, order });
-      }
-
-      const pending = getPendingShopOrder(orderId);
-      if (!pending && !order) {
-        return sendJson(res, 404, { error: 'Encomenda não encontrada ou já expirada.' });
-      }
-
-      const targetOrder = order || pending;
-      const expectedAmountInCents = Math.round(Number(targetOrder.total_amount) * 100);
-
-      let isPaid = false;
-      let confirmedRef = paymentIntentId;
-
-      // Fail-Closed: Em ambiente de produção NUNCA aceita sandbox sem validação Stripe
-      const isProd = process.env.NODE_ENV === 'production';
-      if (!isProd && isStripeSandbox()) {
-        isPaid = true;
-        confirmedRef = paymentIntentId || `client-confirmed-${Date.now()}`;
-      } else if (paymentIntentId) {
-        try {
-          const stripe = getStripeClient();
-          if (!stripe) {
-            return sendJson(res, 500, {
-              error: 'Serviço de pagamentos não configurado no servidor.',
-            });
-          }
-
-          // Prevenção contra reutilização de PaymentIntent (Double Spending / PI Reuse attack)
-          const existingWithRef = getShopOrderByPaymentRef(paymentIntentId);
-          if (existingWithRef && existingWithRef.id !== targetOrder.id) {
-            console.warn(
-              `[CONFIRM PAYMENT WARNING] Tentativa de reutilização do PaymentIntent ${paymentIntentId} na encomenda ${targetOrder.id} (já associado a ${existingWithRef.id})`
-            );
-            return sendJson(res, 400, {
-              error: 'Este identificador de pagamento já foi utilizado.',
-            });
-          }
-
-          const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
-          if (!pi) {
-            return sendJson(res, 400, { error: 'PaymentIntent não encontrado na Stripe.' });
-          }
-
-          // A1: Validação de moeda
-          if ((pi.currency || '').toLowerCase() !== 'eur') {
-            console.warn(`[CONFIRM PAYMENT] Moeda inválida: ${pi.currency} (esperado: eur)`);
-            return sendJson(res, 400, { error: 'Moeda de pagamento inválida.' });
-          }
-
-          // A1: Validação de valor vs total da encomenda
-          const receivedAmount = pi.amount_received || pi.amount || 0;
-          if (receivedAmount !== expectedAmountInCents) {
-            console.warn(
-              `[CONFIRM PAYMENT] Valor incorreto: recebido ${receivedAmount} cêntimos, esperado ${expectedAmountInCents} cêntimos para ${targetOrder.id}`
-            );
-            return sendJson(res, 400, {
-              error: 'O valor pago não coincide com o total da encomenda.',
-            });
-          }
-
-          // A1: Validação de order_id nos metadados do PaymentIntent
-          const piOrderId = pi.metadata?.order_id;
-          if (piOrderId && piOrderId.toUpperCase() !== targetOrder.id.toUpperCase()) {
-            console.warn(
-              `[CONFIRM PAYMENT] Encomenda no PI (${piOrderId}) não coincide com o pedido (${targetOrder.id})`
-            );
-            return sendJson(res, 400, {
-              error: 'Identificador de encomenda não corresponde a este pagamento.',
-            });
-          }
-
-          if (pi.status === 'succeeded') {
-            isPaid = true;
-            confirmedRef = pi.id;
-          }
-        } catch (e) {
-          console.error('[CONFIRM PAYMENT ERROR]', e.message);
-          return sendJson(res, 400, { error: 'Falha ao validar estado do pagamento na Stripe.' });
-        }
-      }
-
-      if (isPaid) {
-        if (!order) {
-          order = recordPaidShopOrder(pending, confirmedRef);
-        } else {
-          order = updateShopOrderPaymentStatus(order.id, 'paid', confirmedRef);
-        }
-
-        if (order && !order.email_sent) {
-          try {
-            const emailResult = await sendOrderConfirmationEmail(order);
-            if (emailResult && emailResult.success) {
-              updateShopOrderEmailSent(order.id);
-            }
-          } catch (mailErr) {
-            console.error('[CONFIRM EMAIL ERROR]', mailErr.message);
-          }
-        }
-
-        return sendJson(res, 200, { success: true, order });
-      }
-
-      return sendJson(res, 400, { error: 'Pagamento ainda não confirmado pela rede.' });
+      return await handleConfirmPayment(req, res);
     }
 
     // 7. POST /api/webhooks/stripe - Callback oficial da Stripe (PaymentIntent & Checkout Sessions)
     if (pathname === '/api/webhooks/stripe' && req.method === 'POST') {
-      const signature = req.headers['stripe-signature'];
-      const rawBody = await readRawBody(req);
-      let event;
-
-      try {
-        event = verifyStripeWebhook(rawBody, signature);
-      } catch (err) {
-        console.error('[STRIPE WEBHOOK SIGNATURE ERROR]', err.message);
-        return sendJson(res, 400, { error: `Webhook Error: ${err.message}` });
-      }
-
-      console.log(`[STRIPE WEBHOOK] Evento recebido: ${event.type} (ID: ${event.id})`);
-
-      // Deduplicação de eventos do webhook (Prevenção contra Replay Attacks)
-      if (event.id && isWebhookEventProcessed(event.id)) {
-        console.log(
-          `[STRIPE WEBHOOK] Evento já processado anteriormente (deduplicated): ${event.id}`
-        );
-        return sendJson(res, 200, { received: true, deduplicated: true });
-      }
-      if (event.id) {
-        markWebhookEventProcessed(event.id);
-      }
-
-      // Pagamento bem sucedido via PaymentIntent
-      if (event.type === 'payment_intent.succeeded') {
-        const paymentIntent = event.data?.object || {};
-        const orderId = paymentIntent.metadata?.order_id;
-
-        // Se estiver em modo real com Stripe, valida diretamente com a API Stripe para prevenir spoofing
-        if (!isStripeSandbox() && paymentIntent.id) {
-          try {
-            const stripe = getStripeClient();
-            if (stripe) {
-              const verifiedPi = await stripe.paymentIntents.retrieve(paymentIntent.id);
-              if (!verifiedPi || verifiedPi.status !== 'succeeded') {
-                console.warn(
-                  '[STRIPE WEBHOOK] PaymentIntent não confirmado na API Stripe:',
-                  paymentIntent.id
-                );
-                return sendJson(res, 400, { error: 'PaymentIntent status not succeeded' });
-              }
-            }
-          } catch (vErr) {
-            console.error('[STRIPE WEBHOOK VERIFY ERROR]', vErr.message);
-            return sendJson(res, 400, { error: 'Falha ao validar PaymentIntent na Stripe' });
-          }
-        }
-
-        // A1: Validação de moeda
-        if (paymentIntent.currency && paymentIntent.currency.toLowerCase() !== 'eur') {
-          console.warn(`[STRIPE WEBHOOK] Moeda inválida: ${paymentIntent.currency}`);
-          return sendJson(res, 400, { error: 'Moeda inválida' });
-        }
-
-        if (orderId) {
-          if (orderId.startsWith('churr_') || paymentIntent.metadata?.type === 'churrasco') {
-            const { confirmChurrascoOrderPayment } = await import('./db.js');
-            const { sendChurrascoTicketEmail } = await import('./churrascoApi.js');
-            try {
-              const confirmed = confirmChurrascoOrderPayment(orderId, paymentIntent.id);
-              if (confirmed && !confirmed.email_sent) {
-                sendChurrascoTicketEmail(confirmed).catch(() => {});
-              }
-              console.log(
-                `[STRIPE WEBHOOK] Passe Churrasco ${orderId} pago com sucesso via PaymentIntent`
-              );
-              return sendJson(res, 200, { received: true, churrasco: true });
-            } catch (err) {
-              console.error(`[STRIPE WEBHOOK ERROR] Churrasco ${orderId}:`, err.message);
-              return sendJson(res, 400, { error: err.message });
-            }
-          }
-
-          // Prevenção contra reutilização de PI
-          const existingWithRef = getShopOrderByPaymentRef(paymentIntent.id);
-          if (existingWithRef && existingWithRef.id !== orderId) {
-            console.warn(
-              `[STRIPE WEBHOOK SECURITY] Reutilização de PaymentIntent ${paymentIntent.id} na encomenda ${orderId} (já pertence a ${existingWithRef.id})`
-            );
-            return sendJson(res, 400, { error: 'PaymentIntent já associado a outra encomenda' });
-          }
-
-          let order = getShopOrderById(orderId);
-          const pendingOrder = getPendingShopOrder(orderId);
-          const targetOrder = order || pendingOrder;
-          const paidAmount = paymentIntent.amount_received || paymentIntent.amount || 0;
-
-          if (targetOrder) {
-            // A1: Validação estrita do valor pago vs total da encomenda
-            const expectedCents = Math.round(Number(targetOrder.total_amount) * 100);
-            if (paidAmount !== expectedCents) {
-              console.error(
-                `[STRIPE WEBHOOK SECURITY] Discrepância de montante para encomenda ${orderId}: recebido ${paidAmount} cêntimos, esperado ${expectedCents} cêntimos`
-              );
-              return sendJson(res, 400, { error: 'Montante pago não coincide com a encomenda' });
-            }
-
-            if (!order) {
-              order = recordPaidShopOrder(pendingOrder, paymentIntent.id, new Date().toISOString());
-            } else if (order.payment_status !== 'paid') {
-              order = updateShopOrderPaymentStatus(
-                order.id,
-                'paid',
-                paymentIntent.id,
-                new Date().toISOString()
-              );
-            }
-          } else {
-            // A4 Fallback: Quando nem a encomenda nem o pendente existem em cache (ex: reinício de servidor)
-            // Validação estrita dos metadados contra a campanha ativa (NUNCA confiar cegamente na metadata do atacante)
-            const campaign = getActiveShopCampaign();
-            const studentEmail = (paymentIntent.metadata?.student_email || '').trim().toLowerCase();
-            const studentName = (paymentIntent.metadata?.student_name || '').trim();
-            const size = (paymentIntent.metadata?.size || '').toUpperCase().trim();
-            const deliveryType =
-              paymentIntent.metadata?.delivery_type === 'shipping' ? 'shipping' : 'pickup';
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-            if (
-              campaign &&
-              studentName.length >= 3 &&
-              emailRegex.test(studentEmail) &&
-              campaign.sizes_available.includes(size)
-            ) {
-              const itemPrice = campaign.item_price;
-              const shippingFee = deliveryType === 'shipping' ? campaign.shipping_fee : 0;
-              const paymentFee = calculatePaymentFee(itemPrice + shippingFee);
-              const expectedTotal = Math.round((itemPrice + shippingFee + paymentFee) * 100) / 100;
-              const expectedCents = Math.round(expectedTotal * 100);
-
-              if (paidAmount === expectedCents) {
-                const reconstructedOrder = {
-                  id: orderId,
-                  campaign_id: campaign.id,
-                  item_name: campaign.item_name || 'Sweat Oficial Engenharia Informática',
-                  student_name: studentName,
-                  student_email: studentEmail,
-                  phone_number: paymentIntent.metadata?.phone_number || '',
-                  nif: paymentIntent.metadata?.nif || 'Consumidor Final',
-                  size,
-                  color: paymentIntent.metadata?.color || 'Preto',
-                  delivery_type: deliveryType,
-                  shipping_address: paymentIntent.metadata?.shipping_address || null,
-                  shipping_postal_code: paymentIntent.metadata?.shipping_postal_code || null,
-                  shipping_city: paymentIntent.metadata?.shipping_city || null,
-                  item_price: itemPrice,
-                  shipping_fee: shippingFee,
-                  payment_fee: paymentFee,
-                  total_amount: expectedTotal,
-                  isAdminPreview: paymentIntent.metadata?.is_admin_preview === '1',
-                };
-                order = recordPaidShopOrder(
-                  reconstructedOrder,
-                  paymentIntent.id,
-                  new Date().toISOString()
-                );
-              } else {
-                console.error(
-                  `[STRIPE WEBHOOK SECURITY] Rejeitado webhook fallback: valor recebido ${paidAmount} != esperado ${expectedCents}`
-                );
-                return sendJson(res, 400, {
-                  error: 'Montante forjado ou inconsistente com a campanha',
-                });
-              }
-            } else {
-              console.error(
-                '[STRIPE WEBHOOK SECURITY] Rejeitado webhook fallback: metadados inválidos ou inexistentes'
-              );
-              return sendJson(res, 400, { error: 'Metadados inválidos para criação da encomenda' });
-            }
-          }
-
-          if (order && !order.email_sent) {
-            try {
-              const emailResult = await sendOrderConfirmationEmail(order);
-              if (emailResult && emailResult.success) {
-                updateShopOrderEmailSent(order.id);
-              }
-            } catch (mailErr) {
-              console.error('[WEBHOOK ERROR] Falha no disparo do email:', mailErr);
-            }
-          }
-        }
-      }
-
-      // Pagamento bem sucedido via Stripe Checkout Session
-      if (
-        event.type === 'checkout.session.completed' ||
-        event.type === 'checkout.session.async_payment_succeeded'
-      ) {
-        const session = event.data?.object || {};
-
-        // A2: Em pagamentos assíncronos, checkout.session.completed pode ter payment_status !== 'paid'
-        if (session.payment_status !== 'paid') {
-          console.log(
-            `[STRIPE WEBHOOK] Sessão ${session.id} não paga ainda (payment_status: ${session.payment_status}). Aguardando liquidação.`
-          );
-          return sendJson(res, 200, { received: true, payment_status: session.payment_status });
-        }
-
-        const orderId = session.client_reference_id || session.metadata?.order_id;
-        const paymentRef = session.payment_intent || session.id;
-
-        if (session.currency && session.currency.toLowerCase() !== 'eur') {
-          console.warn(`[STRIPE WEBHOOK] Moeda inválida na sessão: ${session.currency}`);
-          return sendJson(res, 400, { error: 'Moeda inválida' });
-        }
-
-        if (orderId) {
-          if (orderId.startsWith('churr_') || session.metadata?.type === 'churrasco') {
-            const { confirmChurrascoOrderPayment } = await import('./db.js');
-            const { sendChurrascoTicketEmail } = await import('./churrascoApi.js');
-            try {
-              const confirmed = confirmChurrascoOrderPayment(orderId, paymentRef);
-              if (confirmed && !confirmed.email_sent) {
-                sendChurrascoTicketEmail(confirmed).catch(() => {});
-              }
-              console.log(
-                `[STRIPE WEBHOOK] Passe Churrasco ${orderId} pago com sucesso via Checkout`
-              );
-              return sendJson(res, 200, { received: true, churrasco: true });
-            } catch (err) {
-              console.error(`[STRIPE WEBHOOK ERROR] Churrasco ${orderId}:`, err.message);
-              return sendJson(res, 400, { error: err.message });
-            }
-          }
-
-          const existingWithRef = getShopOrderByPaymentRef(paymentRef);
-          if (existingWithRef && existingWithRef.id !== orderId) {
-            console.warn(
-              `[STRIPE WEBHOOK SECURITY] Reutilização de sessão/PI ${paymentRef} na encomenda ${orderId} (já pertence a ${existingWithRef.id})`
-            );
-            return sendJson(res, 400, {
-              error: 'Referência de pagamento já associada a outra encomenda',
-            });
-          }
-
-          let order = getShopOrderById(orderId);
-          const pendingOrder = getPendingShopOrder(orderId);
-          const targetOrder = order || pendingOrder;
-          const paidAmount = session.amount_total || 0;
-
-          if (targetOrder) {
-            const expectedCents = Math.round(Number(targetOrder.total_amount) * 100);
-            if (paidAmount !== expectedCents) {
-              console.error(
-                `[STRIPE WEBHOOK SECURITY] Discrepância na sessão Checkout: recebido ${paidAmount}, esperado ${expectedCents}`
-              );
-              return sendJson(res, 400, { error: 'Montante pago não coincide com a encomenda' });
-            }
-
-            if (!order) {
-              order = recordPaidShopOrder(pendingOrder, paymentRef, new Date().toISOString());
-            } else if (order.payment_status !== 'paid') {
-              order = updateShopOrderPaymentStatus(
-                order.id,
-                'paid',
-                paymentRef,
-                new Date().toISOString()
-              );
-            }
-          } else {
-            // A4 Fallback com validação contra campanha
-            const campaign = getActiveShopCampaign();
-            const studentEmail = (
-              session.metadata?.student_email ||
-              session.customer_details?.email ||
-              session.customer_email ||
-              ''
-            )
-              .trim()
-              .toLowerCase();
-            const studentName = (
-              session.metadata?.student_name ||
-              session.customer_details?.name ||
-              ''
-            ).trim();
-            const size = (session.metadata?.size || 'M').toUpperCase().trim();
-            const deliveryType =
-              session.metadata?.delivery_type === 'shipping' ? 'shipping' : 'pickup';
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-            if (
-              campaign &&
-              studentName.length >= 3 &&
-              emailRegex.test(studentEmail) &&
-              campaign.sizes_available.includes(size)
-            ) {
-              const itemPrice = campaign.item_price;
-              const shippingFee = deliveryType === 'shipping' ? campaign.shipping_fee : 0;
-              const paymentFee = calculatePaymentFee(itemPrice + shippingFee);
-              const expectedTotal = Math.round((itemPrice + shippingFee + paymentFee) * 100) / 100;
-              const expectedCents = Math.round(expectedTotal * 100);
-
-              if (paidAmount === expectedCents) {
-                const reconstructedOrder = {
-                  id: orderId,
-                  campaign_id: campaign.id,
-                  item_name: campaign.item_name || 'Sweat Oficial Engenharia Informática',
-                  student_name: studentName,
-                  student_email: studentEmail,
-                  phone_number:
-                    session.metadata?.phone_number || session.customer_details?.phone || '',
-                  nif: session.metadata?.nif || 'Consumidor Final',
-                  size,
-                  color: session.metadata?.color || 'Preto',
-                  delivery_type: deliveryType,
-                  shipping_address: session.metadata?.shipping_address || null,
-                  shipping_postal_code: session.metadata?.shipping_postal_code || null,
-                  shipping_city: session.metadata?.shipping_city || null,
-                  item_price: itemPrice,
-                  shipping_fee: shippingFee,
-                  payment_fee: paymentFee,
-                  total_amount: expectedTotal,
-                };
-                order = recordPaidShopOrder(
-                  reconstructedOrder,
-                  paymentRef,
-                  new Date().toISOString()
-                );
-              } else {
-                return sendJson(res, 400, {
-                  error: 'Montante forjado ou inconsistente com a campanha',
-                });
-              }
-            } else {
-              return sendJson(res, 400, { error: 'Metadados da sessão inválidos' });
-            }
-          }
-
-          if (order && !order.email_sent) {
-            try {
-              const emailResult = await sendOrderConfirmationEmail(order);
-              if (emailResult && emailResult.success) {
-                updateShopOrderEmailSent(order.id);
-              }
-            } catch (mailErr) {
-              console.error('[WEBHOOK ERROR] Falha no disparo do email:', mailErr);
-            }
-          }
-        }
-      }
-
-      // Falha no pagamento (M2)
-      if (
-        event.type === 'payment_intent.payment_failed' ||
-        event.type === 'payment_intent.canceled' ||
-        event.type === 'checkout.session.async_payment_failed'
-      ) {
-        const obj = event.data?.object || {};
-        const orderId = obj.metadata?.order_id || obj.client_reference_id;
-        if (orderId) {
-          const order = getShopOrderById(orderId);
-          if (order && order.payment_status !== 'paid') {
-            updateShopOrderPaymentStatus(orderId, 'failed');
-            console.log(
-              `[STRIPE WEBHOOK] Encomenda ${orderId} marcada como falhada (${event.type})`
-            );
-          }
-        }
-      }
-
-      // Expiração da sessão Checkout (M2)
-      if (event.type === 'checkout.session.expired') {
-        const session = event.data?.object || {};
-        const orderId = session.metadata?.order_id || session.client_reference_id;
-        if (orderId) {
-          const order = getShopOrderById(orderId);
-          if (order && order.payment_status !== 'paid') {
-            updateShopOrderPaymentStatus(orderId, 'expired');
-            console.log(
-              `[STRIPE WEBHOOK] Encomenda ${orderId} marcada como expirada (checkout.session.expired)`
-            );
-          }
-        }
-      }
-
-      // Reembolso de pagamento (M2)
-      if (event.type === 'charge.refunded') {
-        const charge = event.data?.object || {};
-        const paymentRef = charge.payment_intent || charge.id;
-        const order =
-          getShopOrderByPaymentRef(paymentRef) ||
-          (charge.metadata?.order_id ? getShopOrderById(charge.metadata.order_id) : null);
-        if (order) {
-          const refundAmount = ((charge.amount_refunded || 0) / 100).toFixed(2);
-          const refundNote = `[REEMBOLSO STRIPE] Valor: ${refundAmount}€ em ${new Date().toISOString()}`;
-          console.log(
-            `[STRIPE AUDIT] Reembolso registado para encomenda ${order.id}: ${refundAmount}€`
-          );
-          appendShopOrderAdminNotes(order.id, refundNote);
-        }
-      }
-
-      // Abertura de disputa / contestação bancária (M2)
-      if (event.type === 'charge.dispute.created') {
-        const dispute = event.data?.object || {};
-        const paymentRef = dispute.payment_intent || dispute.charge;
-        const order =
-          getShopOrderByPaymentRef(paymentRef) ||
-          (dispute.metadata?.order_id ? getShopOrderById(dispute.metadata.order_id) : null);
-        if (order) {
-          const disputeAmount = ((dispute.amount || 0) / 100).toFixed(2);
-          const disputeNote = `[DISPUTA BANCÁRIA STRIPE] Disputa ${dispute.id} (${disputeAmount}€) iniciada em ${new Date().toISOString()}`;
-          console.warn(
-            `[STRIPE AUDIT WARNING] Disputa aberta para encomenda ${order.id}: ${dispute.id}`
-          );
-          appendShopOrderAdminNotes(order.id, disputeNote);
-        }
-      }
-
-      return sendJson(res, 200, { received: true });
+      return await handleStripeWebhook(req, res);
     }
 
-    // 8. POST ou GET /api/webhooks/ifthenpay - Fallback para webhook legado
-    if (pathname === '/api/webhooks/ifthenpay' || pathname === '/api/shop/webhook') {
-      let params = {};
-      let body = {};
-
-      if (req.method === 'GET') {
-        params = Object.fromEntries(searchParams || []);
-      } else if (req.method === 'POST') {
-        body = await readJsonBody(req);
-      }
-
-      const orderId =
-        body.orderId || body.order_id || body.referencia || params.orderId || params.referencia;
-      const estado = (body.estado || body.status || params.estado || 'PAGO').toUpperCase();
-
-      if (!orderId) {
-        return sendJson(res, 400, { error: 'ID de encomenda não especificado no webhook' });
-      }
-
-      let order = getShopOrderById(orderId);
-      if (!order) {
-        const pending = getPendingShopOrder(orderId);
-        if (pending) {
-          order = recordPaidShopOrder(
-            pending,
-            body.requestId || params.requestId || 'webhook-ifthenpay'
-          );
-        } else {
-          return sendJson(res, 404, { error: 'Encomenda não encontrada' });
-        }
-      }
-
-      if (estado === 'PAGO' || estado === 'PAID' || estado === '000') {
-        if (order.payment_status !== 'paid') {
-          const updatedOrder = updateShopOrderPaymentStatus(
-            order.id,
-            'paid',
-            body.requestId || params.requestId || 'webhook-ifthenpay',
-            new Date().toISOString()
-          );
-
-          try {
-            const emailResult = await sendOrderConfirmationEmail(updatedOrder);
-            if (emailResult && emailResult.success) {
-              updateShopOrderEmailSent(updatedOrder.id);
-            }
-          } catch (mailErr) {
-            console.error('[WEBHOOK ERROR] Falha no disparo do email:', mailErr);
-          }
-        }
-
-        return sendJson(res, 200, { status: 'ok', message: 'Pagamento registado com sucesso' });
-      } else {
-        updateShopOrderPaymentStatus(order.id, 'failed');
-        return sendJson(res, 200, { status: 'failed', message: 'Pagamento rejeitado ou expirado' });
-      }
-    }
-
-    // 9. POST /api/shop/simulate-payment - Simulação manual para testes em Sandbox
+    // 8. POST /api/shop/simulate-payment - Simulação manual para testes em Sandbox
     if (pathname === '/api/shop/simulate-payment' && req.method === 'POST') {
       if (process.env.NODE_ENV === 'production' && !isPaymentSandbox()) {
         return sendJson(res, 403, { error: 'Simulação desativada em ambiente de produção.' });
       }
 
-      const body = await readJsonBody(req);
-      const { orderId } = body;
-
+      const { orderId } = await readJsonBody(req);
       if (!orderId) {
         return sendJson(res, 400, { error: 'orderId é obrigatório' });
       }
 
-      let order = getShopOrderById(orderId);
-      if (!order) {
-        const pending = getPendingShopOrder(orderId);
-        if (!pending) {
-          return sendJson(res, 404, { error: 'Encomenda não encontrada' });
-        }
-        order = recordPaidShopOrder(pending, `simulated-${Date.now()}`);
-      } else {
-        order = updateShopOrderPaymentStatus(
-          order.id,
-          'paid',
-          `simulated-${Date.now()}`,
-          new Date().toISOString()
-        );
+      const existing = getShopOrderById(orderId);
+      const pending = existing ? null : getPendingShopOrder(orderId);
+      if (!existing && !pending) {
+        return sendJson(res, 404, { error: 'Encomenda não encontrada' });
       }
 
-      // Dispara email
-      const emailResult = await sendOrderConfirmationEmail(order);
-      if (emailResult && emailResult.success) {
-        updateShopOrderEmailSent(order.id);
-      }
+      const ref = `simulated-${crypto.randomUUID()}`;
+      const order = existing
+        ? updateShopOrderPaymentStatus(existing.id, 'paid', ref, nowIso())
+        : recordPaidShopOrder(pending, ref);
+      await sendConfirmationOnce(order, 'SIMULATE EMAIL ERROR');
 
       return sendJson(res, 200, {
         success: true,
@@ -983,7 +800,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
           const product = createShopCampaign(body);
           return sendJson(res, 201, { product, message: 'Produto criado com sucesso' });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao criar produto' });
+          return sendJson(res, 400, { error: errorMessage(err, 'Erro ao criar produto') });
         }
       }
 
@@ -998,7 +815,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
             message: 'Produto atualizado com sucesso',
           });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao atualizar produto' });
+          return sendJson(res, 400, { error: errorMessage(err, 'Erro ao atualizar produto') });
         }
       }
 
@@ -1009,7 +826,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
           deleteShopCampaign(productId);
           return sendJson(res, 200, { success: true, message: 'Produto eliminado com sucesso' });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao eliminar produto' });
+          return sendJson(res, 400, { error: errorMessage(err, 'Erro ao eliminar produto') });
         }
       }
 
@@ -1047,7 +864,9 @@ export async function handleShopApi(req, res, pathname, searchParams) {
             message: 'Margens de lucro atualizadas com sucesso.',
           });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao guardar margens de lucro' });
+          return sendJson(res, 400, {
+            error: errorMessage(err, 'Erro ao guardar margens de lucro'),
+          });
         }
       }
 
@@ -1083,18 +902,11 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         try {
           const newOrder = createAdminManualOrder(body);
           if (body.send_email && newOrder.payment_status === 'paid') {
-            try {
-              const mailRes = await sendOrderConfirmationEmail(newOrder);
-              if (mailRes && mailRes.success) {
-                updateShopOrderEmailSent(newOrder.id);
-              }
-            } catch (mailErr) {
-              console.error('[ADMIN MANUAL ORDER EMAIL ERROR]', mailErr.message);
-            }
+            await sendConfirmationOnce(newOrder, 'ADMIN MANUAL ORDER EMAIL ERROR');
           }
           return sendJson(res, 201, { success: true, order: newOrder });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao criar encomenda manual' });
+          return sendJson(res, 400, { error: errorMessage(err, 'Erro ao criar encomenda manual') });
         }
       }
 
@@ -1121,7 +933,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
           const updatedCount = updateMultipleShopOrderStatus(order_ids, order_status);
           return sendJson(res, 200, { success: true, updatedCount });
         } catch (err) {
-          return sendJson(res, 400, { error: err.message || 'Erro ao atualizar encomendas' });
+          return sendJson(res, 400, { error: errorMessage(err, 'Erro ao atualizar encomendas') });
         }
       }
 
@@ -1157,17 +969,16 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         }
 
         const emailResult = await sendOrderConfirmationEmail(order);
-        if (emailResult && emailResult.success) {
-          updateShopOrderEmailSent(order.id);
-          return sendJson(res, 200, {
-            success: true,
-            message: `Email reenviado para ${order.student_email}`,
-          });
-        } else {
+        if (!emailResult?.success) {
           return sendJson(res, 500, {
-            error: emailResult.error || 'Falha ao reenviar email',
+            error: emailResult?.error || 'Falha ao reenviar email',
           });
         }
+        updateShopOrderEmailSent(order.id);
+        return sendJson(res, 200, {
+          success: true,
+          message: `Email reenviado para ${order.student_email}`,
+        });
       }
 
       // GET /api/admin/shop/smtp-status - Verificar estado da ligação SMTP
@@ -1230,18 +1041,18 @@ export async function handleShopApi(req, res, pathname, searchParams) {
         let csv = '\uFEFF' + headers.join(';') + '\n';
         for (const r of rows) {
           const line = [
-            `"${r.id}"`,
-            `"${(r.aluno || '').replace(/"/g, '""')}"`,
-            `"${(r.email || '').replace(/"/g, '""')}"`,
-            `"${r.telemovel}"`,
-            `"${r.tamanho}"`,
-            `"${r.cor}"`,
-            `"${r.entrega}"`,
-            `"${(r.morada_completa || '').replace(/"/g, '""')}"`,
-            `"${r.nif}"`,
-            `"${r.total_pago}"`,
-            `"${r.data_pagamento}"`,
-          ];
+            r.id,
+            r.aluno,
+            r.email,
+            r.telemovel,
+            r.tamanho,
+            r.cor,
+            r.entrega,
+            r.morada_completa,
+            r.nif,
+            r.total_pago,
+            r.data_pagamento,
+          ].map(csvCell);
           csv += line.join(';') + '\n';
         }
 
@@ -1259,7 +1070,7 @@ export async function handleShopApi(req, res, pathname, searchParams) {
   } catch (err) {
     console.error('[SHOP API ERROR]', err);
     return sendJson(res, err.statusCode || 500, {
-      error: err.message || 'Erro interno no servidor da loja.',
+      error: errorMessage(err, 'Erro interno no servidor da loja.'),
     });
   }
 }
