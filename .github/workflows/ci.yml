@@ -102,25 +102,28 @@ jobs:
       # anunciadas de alguns pacotes (ex.: whatwg-url@17.1.1, via jsdom), o que aborta o comando.
       - run: npm ci --ignore-scripts --omit=dev && npm audit signatures --omit=dev
 
-  # Requer o dependency graph ativo (Settings → Advanced Security → Dependency graph).
-  # Depois de o ativar, criar a variável de repositório DEPENDENCY_REVIEW_ENABLED=true
-  # (Settings → Secrets and variables → Actions → Variables) para ligar este job.
+  # Revisão própria (o dependency graph do GitHub está desativado neste repositório):
+  # compara o lockfile do PR com o da base, exige licenças aprovadas e bloqueia scripts
+  # de instalação não autorizados em pacotes novos ou atualizados.
   dependency-review:
     name: Revisão de dependências
-    if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW_ENABLED == 'true'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          fail-on-severity: high
-          comment-summary-in-pr: on-failure
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Comparar dependências com a branch base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:package-lock.json" > "$RUNNER_TEMP/base-lock.json"
+          node .github/scripts/dependency-review.mjs "$RUNNER_TEMP/base-lock.json"
 
   secrets:
     name: Deteção de segredos (gitleaks)
