@@ -237,10 +237,11 @@ const Header: React.FC = () => {
               <Link
                 to="/"
                 onClick={() => jumpToPageTop('/')}
-                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${isActive('/')
-                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                  }`}
+                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive('/')
+                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                }`}
               >
                 Início
               </Link>
@@ -255,16 +256,20 @@ const Header: React.FC = () => {
                   }}
                   aria-expanded={isDropdownOpen}
                   aria-haspopup="true"
-                  className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${isExploreActive || isDropdownOpen
-                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                    }`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${
+                    isExploreActive || isDropdownOpen
+                      ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                      : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                  }`}
                 >
                   <span>Explorar</span>
                   <ChevronDown
                     size={15}
-                    className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180 text-accent-200 dark:text-cyan-300' : 'text-text-200 dark:text-slate-400 opacity-70'
-                      }`}
+                    className={`transition-transform duration-200 ${
+                      isDropdownOpen
+                        ? 'rotate-180 text-accent-200 dark:text-cyan-300'
+                        : 'text-text-200 dark:text-slate-400 opacity-70'
+                    }`}
                   />
                 </button>
 
@@ -306,16 +311,18 @@ const Header: React.FC = () => {
                             jumpToPageTop(item.path);
                           }}
                           title={item.title}
-                          className={`flex items-center gap-3 px-3.5 py-2.5 text-xs lg:text-sm transition-all duration-150 cursor-pointer ${isActive(item.path)
-                            ? 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 font-semibold'
-                            : 'text-text-200 dark:text-slate-200 hover:bg-bg-200 dark:hover:bg-slate-800/80 hover:text-accent-200 dark:hover:text-cyan-300'
-                            }`}
+                          className={`flex items-center gap-3 px-3.5 py-2.5 text-xs lg:text-sm transition-all duration-150 cursor-pointer ${
+                            isActive(item.path)
+                              ? 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 font-semibold'
+                              : 'text-text-200 dark:text-slate-200 hover:bg-bg-200 dark:hover:bg-slate-800/80 hover:text-accent-200 dark:hover:text-cyan-300'
+                          }`}
                         >
                           <div
-                            className={`p-2 rounded-lg transition-colors ${isActive(item.path)
-                              ? 'bg-accent-200 text-white'
-                              : 'bg-primary-100 dark:bg-cyan-950/80 text-accent-200 dark:text-cyan-300'
-                              }`}
+                            className={`p-2 rounded-lg transition-colors ${
+                              isActive(item.path)
+                                ? 'bg-accent-200 text-white'
+                                : 'bg-primary-100 dark:bg-cyan-950/80 text-accent-200 dark:text-cyan-300'
+                            }`}
                           >
                             {item.icon}
                           </div>
@@ -335,10 +342,11 @@ const Header: React.FC = () => {
               <Link
                 to="/merch"
                 onClick={() => jumpToPageTop('/merch')}
-                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${isActive('/merch') || isActive('/loja')
-                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                  }`}
+                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive('/merch') || isActive('/loja')
+                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                }`}
               >
                 Merch
               </Link>
@@ -346,10 +354,11 @@ const Header: React.FC = () => {
               <Link
                 to="/atividades"
                 onClick={() => jumpToPageTop('/atividades')}
-                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${isActive('/atividades')
-                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                  }`}
+                className={`inline-flex items-center px-2.5 lg:px-3 py-2 rounded-md text-xs lg:text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive('/atividades')
+                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                }`}
               >
                 Atividades
               </Link>
@@ -359,18 +368,20 @@ const Header: React.FC = () => {
                 <Link
                   to="/churrasco"
                   onClick={() => jumpToPageTop('/churrasco')}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs lg:text-sm font-bold transition-all duration-200 cursor-pointer shadow-xs group ${isActive('/churrasco')
-                    ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 text-white shadow-md shadow-orange-500/25 ring-2 ring-orange-400/50'
-                    : 'bg-gradient-to-r from-orange-500/10 via-amber-500/15 to-orange-500/10 dark:from-orange-500/20 dark:via-amber-500/25 dark:to-orange-500/20 text-orange-600 dark:text-orange-300 border border-orange-300/80 dark:border-orange-500/40 hover:from-orange-500 hover:via-amber-500 hover:to-red-500 hover:text-white hover:shadow-md hover:shadow-orange-500/20'
-                    }`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs lg:text-sm font-bold transition-all duration-200 cursor-pointer shadow-xs group ${
+                    isActive('/churrasco')
+                      ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 text-white shadow-md shadow-orange-500/25 ring-2 ring-orange-400/50'
+                      : 'bg-gradient-to-r from-orange-500/10 via-amber-500/15 to-orange-500/10 dark:from-orange-500/20 dark:via-amber-500/25 dark:to-orange-500/20 text-orange-600 dark:text-orange-300 border border-orange-300/80 dark:border-orange-500/40 hover:from-orange-500 hover:via-amber-500 hover:to-red-500 hover:text-white hover:shadow-md hover:shadow-orange-500/20'
+                  }`}
                   title="Passe de Churrasco: 1 Bifana + 2 Bebidas (4,50€)"
                 >
                   <Flame
                     size={15}
-                    className={`transition-colors ${isActive('/churrasco')
-                      ? 'text-white'
-                      : 'text-orange-500 dark:text-orange-400 group-hover:text-white'
-                      }`}
+                    className={`transition-colors ${
+                      isActive('/churrasco')
+                        ? 'text-white'
+                        : 'text-orange-500 dark:text-orange-400 group-hover:text-white'
+                    }`}
                   />
                   <span>Churrasco</span>
                 </Link>
@@ -391,10 +402,11 @@ const Header: React.FC = () => {
                 aria-expanded={isToolsDropdownOpen}
                 aria-haspopup="true"
                 title="NEEI-Tools"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 lg:py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm ${isToolsActive || isToolsDropdownOpen
-                  ? 'bg-accent-200 text-white shadow-md'
-                  : 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 border border-primary-200/80 dark:border-cyan-900/60 hover:bg-accent-200 hover:text-white dark:hover:bg-cyan-900 dark:hover:text-white'
-                  }`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 lg:py-2 rounded-xl text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm ${
+                  isToolsActive || isToolsDropdownOpen
+                    ? 'bg-accent-200 text-white shadow-md'
+                    : 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 border border-primary-200/80 dark:border-cyan-900/60 hover:bg-accent-200 hover:text-white dark:hover:bg-cyan-900 dark:hover:text-white'
+                }`}
               >
                 <Wrench size={15} />
                 <span>NEEI-Tools</span>
@@ -445,16 +457,18 @@ const Header: React.FC = () => {
                           jumpToPageTop(item.path);
                         }}
                         title={item.title}
-                        className={`flex items-center gap-3 px-3.5 py-2.5 text-xs lg:text-sm transition-all duration-150 cursor-pointer ${isActive(item.path)
-                          ? 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 font-semibold'
-                          : 'text-text-200 dark:text-slate-200 hover:bg-bg-200 dark:hover:bg-slate-800/80 hover:text-accent-200 dark:hover:text-cyan-300'
-                          }`}
+                        className={`flex items-center gap-3 px-3.5 py-2.5 text-xs lg:text-sm transition-all duration-150 cursor-pointer ${
+                          isActive(item.path)
+                            ? 'bg-primary-100 dark:bg-cyan-950/70 text-accent-200 dark:text-cyan-300 font-semibold'
+                            : 'text-text-200 dark:text-slate-200 hover:bg-bg-200 dark:hover:bg-slate-800/80 hover:text-accent-200 dark:hover:text-cyan-300'
+                        }`}
                       >
                         <div
-                          className={`p-2 rounded-lg transition-colors ${isActive(item.path)
-                            ? 'bg-accent-200 text-white'
-                            : 'bg-primary-100 dark:bg-cyan-950/80 text-accent-200 dark:text-cyan-300'
-                            }`}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isActive(item.path)
+                              ? 'bg-accent-200 text-white'
+                              : 'bg-primary-100 dark:bg-cyan-950/80 text-accent-200 dark:text-cyan-300'
+                          }`}
                         >
                           {item.icon}
                         </div>
@@ -522,10 +536,11 @@ const Header: React.FC = () => {
                 setIsMenuOpen(false);
                 jumpToPageTop('/');
               }}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${isActive('/')
-                ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                }`}
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                isActive('/')
+                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+              }`}
             >
               Início
             </Link>
@@ -535,16 +550,20 @@ const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMobileDropdownOpen((prev) => !prev)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${isExploreActive
-                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                  }`}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                  isExploreActive
+                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                }`}
               >
                 <span>Explorar</span>
                 <ChevronDown
                   size={18}
-                  className={`transition-transform duration-200 ${isMobileDropdownOpen ? 'rotate-180 text-accent-200 dark:text-cyan-300' : 'text-text-200 dark:text-slate-400'
-                    }`}
+                  className={`transition-transform duration-200 ${
+                    isMobileDropdownOpen
+                      ? 'rotate-180 text-accent-200 dark:text-cyan-300'
+                      : 'text-text-200 dark:text-slate-400'
+                  }`}
                 />
               </button>
 
@@ -579,10 +598,11 @@ const Header: React.FC = () => {
                           jumpToPageTop(item.path);
                         }}
                         title={item.title}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium ${isActive(item.path)
-                          ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                          : 'text-text-200 dark:text-slate-200 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                          }`}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium ${
+                          isActive(item.path)
+                            ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                            : 'text-text-200 dark:text-slate-200 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                        }`}
                       >
                         <span className="text-accent-200 dark:text-cyan-300">{item.icon}</span>
                         <span>{item.name}</span>
@@ -599,10 +619,11 @@ const Header: React.FC = () => {
                 setIsMenuOpen(false);
                 jumpToPageTop('/merch');
               }}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${isActive('/merch') || isActive('/loja')
-                ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                }`}
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                isActive('/merch') || isActive('/loja')
+                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+              }`}
             >
               Merch
             </Link>
@@ -613,10 +634,11 @@ const Header: React.FC = () => {
                 setIsMenuOpen(false);
                 jumpToPageTop('/atividades');
               }}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${isActive('/atividades')
-                ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                }`}
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                isActive('/atividades')
+                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+              }`}
             >
               Atividades
             </Link>
@@ -629,15 +651,18 @@ const Header: React.FC = () => {
                   setIsMenuOpen(false);
                   jumpToPageTop('/churrasco');
                 }}
-                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-base font-bold transition-all duration-200 ${isActive('/churrasco')
-                  ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 text-white shadow-md shadow-orange-500/25'
-                  : 'bg-gradient-to-r from-orange-500/10 via-amber-500/15 to-orange-500/10 dark:from-orange-500/20 dark:via-amber-500/25 dark:to-orange-500/20 text-orange-600 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30'
-                  }`}
+                className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-base font-bold transition-all duration-200 ${
+                  isActive('/churrasco')
+                    ? 'bg-gradient-to-r from-orange-500 via-amber-500 to-red-500 text-white shadow-md shadow-orange-500/25'
+                    : 'bg-gradient-to-r from-orange-500/10 via-amber-500/15 to-orange-500/10 dark:from-orange-500/20 dark:via-amber-500/25 dark:to-orange-500/20 text-orange-600 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30'
+                }`}
               >
                 <div className="flex items-center gap-2">
                   <Flame
                     size={18}
-                    className={isActive('/churrasco') ? 'text-white' : 'text-orange-500 dark:text-orange-400'}
+                    className={
+                      isActive('/churrasco') ? 'text-white' : 'text-orange-500 dark:text-orange-400'
+                    }
                   />
                   <span>Churrasco NEEI</span>
                 </div>
@@ -652,10 +677,11 @@ const Header: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMobileToolsOpen((prev) => !prev)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${isToolsActive
-                  ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                  : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                  }`}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                  isToolsActive
+                    ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                    : 'text-text-200 dark:text-slate-300 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                }`}
               >
                 <div className="flex items-center gap-2">
                   <Wrench size={18} className="text-accent-200 dark:text-cyan-300" />
@@ -663,8 +689,11 @@ const Header: React.FC = () => {
                 </div>
                 <ChevronDown
                   size={18}
-                  className={`transition-transform duration-200 ${isMobileToolsOpen ? 'rotate-180 text-accent-200 dark:text-cyan-300' : 'text-text-200 dark:text-slate-400'
-                    }`}
+                  className={`transition-transform duration-200 ${
+                    isMobileToolsOpen
+                      ? 'rotate-180 text-accent-200 dark:text-cyan-300'
+                      : 'text-text-200 dark:text-slate-400'
+                  }`}
                 />
               </button>
 
@@ -699,10 +728,11 @@ const Header: React.FC = () => {
                           jumpToPageTop(item.path);
                         }}
                         title={item.title}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium ${isActive(item.path)
-                          ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
-                          : 'text-text-200 dark:text-slate-200 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
-                          }`}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium ${
+                          isActive(item.path)
+                            ? 'text-accent-200 dark:text-cyan-300 bg-primary-100 dark:bg-cyan-950/70 font-semibold'
+                            : 'text-text-200 dark:text-slate-200 hover:text-accent-200 dark:hover:text-cyan-300 hover:bg-bg-200 dark:hover:bg-slate-800/80'
+                        }`}
                       >
                         <span className="text-accent-200 dark:text-cyan-300">{item.icon}</span>
                         <span>{item.name}</span>

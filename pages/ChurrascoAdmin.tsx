@@ -33,7 +33,8 @@ const BAR_STAFF_NAME_KEY = 'neei_churrasco_bar_staff_name';
 
 const ChurrascoAdmin: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const codeParam = searchParams.get('code') || searchParams.get('ticket') || searchParams.get('id') || '';
+  const codeParam =
+    searchParams.get('code') || searchParams.get('ticket') || searchParams.get('id') || '';
 
   // Auth State
   const [barToken, setBarToken] = useState<string | null>(() => {
@@ -231,7 +232,7 @@ const ChurrascoAdmin: React.FC = () => {
 
       try {
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
-          navigator.vibrate( action === 'serve' ? [80, 50, 80] : 50 );
+          navigator.vibrate(action === 'serve' ? [80, 50, 80] : 50);
         }
       } catch {}
     } catch (err: any) {
@@ -262,7 +263,8 @@ const ChurrascoAdmin: React.FC = () => {
               Churrasco Bar Staff
             </h1>
             <p className="text-xs sm:text-sm text-text-200 dark:text-slate-400">
-              Acesso para voluntários e equipa de bar para validação de bilhetes e entrega de refeições.
+              Acesso para voluntários e equipa de bar para validação de bilhetes e entrega de
+              refeições.
             </p>
           </div>
 
@@ -288,7 +290,10 @@ const ChurrascoAdmin: React.FC = () => {
                   placeholder="Ex: Diogo, João, Marta..."
                   className="w-full px-4 py-3 pl-10 rounded-xl bg-gray-50 dark:bg-[#09121d] border border-gray-200 dark:border-slate-800 text-text-100 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
-                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <User
+                  size={16}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                />
               </div>
             </div>
 
@@ -305,7 +310,10 @@ const ChurrascoAdmin: React.FC = () => {
                   placeholder="Introduz a senha de staff..."
                   className="w-full px-4 py-3 pl-10 rounded-xl bg-gray-50 dark:bg-[#09121d] border border-gray-200 dark:border-slate-800 text-text-100 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
-                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Lock
+                  size={16}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                />
               </div>
               <p className="text-[11px] text-gray-500 dark:text-slate-400 mt-1">
                 A senha de acesso é partilhada por toda a equipa do bar.
@@ -416,7 +424,10 @@ const ChurrascoAdmin: React.FC = () => {
                 placeholder="Introduz código (ex: CH-FEAV) ou lê o QR..."
                 className="w-full px-4 py-3 pl-10 rounded-2xl bg-gray-50 dark:bg-[#09121d] border border-gray-200 dark:border-slate-800 text-text-100 dark:text-white text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-orange-500"
               />
-              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search
+                size={18}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              />
             </div>
 
             <button
@@ -526,7 +537,8 @@ const ChurrascoAdmin: React.FC = () => {
                   Passes Comprados
                 </span>
                 <span className="font-extrabold text-text-100 dark:text-white text-sm">
-                  {activeOrder.quantity} passe{activeOrder.quantity > 1 ? 's' : ''} ({(activeOrder.quantity * 4.5).toFixed(2)}€)
+                  {activeOrder.quantity} passe{activeOrder.quantity > 1 ? 's' : ''} (
+                  {(activeOrder.quantity * 4.5).toFixed(2)}€)
                 </span>
               </div>
 
@@ -552,7 +564,10 @@ const ChurrascoAdmin: React.FC = () => {
                 <span className="text-gray-400 dark:text-slate-500 block uppercase font-bold text-[10px]">
                   Email
                 </span>
-                <span className="font-semibold text-text-100 dark:text-slate-200 truncate block" title={activeOrder.student_email}>
+                <span
+                  className="font-semibold text-text-100 dark:text-slate-200 truncate block"
+                  title={activeOrder.student_email}
+                >
                   {activeOrder.student_email || activeOrder.studentEmail || 'N/D'}
                 </span>
               </div>
@@ -569,11 +584,13 @@ const ChurrascoAdmin: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* CARTÃO BIFANAS */}
-                <div className={`p-5 rounded-3xl border-2 transition-all ${
-                  (activeOrder.bifanas_remaining ?? 0) === 0
-                    ? 'bg-gray-50 dark:bg-slate-900/40 border-gray-200 dark:border-slate-800 opacity-80'
-                    : 'bg-orange-50/70 dark:bg-orange-950/20 border-orange-300 dark:border-orange-500/50 shadow-sm'
-                }`}>
+                <div
+                  className={`p-5 rounded-3xl border-2 transition-all ${
+                    (activeOrder.bifanas_remaining ?? 0) === 0
+                      ? 'bg-gray-50 dark:bg-slate-900/40 border-gray-200 dark:border-slate-800 opacity-80'
+                      : 'bg-orange-50/70 dark:bg-orange-950/20 border-orange-300 dark:border-orange-500/50 shadow-sm'
+                  }`}
+                >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-3 rounded-2xl bg-orange-500 text-white shadow-xs">
@@ -584,17 +601,22 @@ const ChurrascoAdmin: React.FC = () => {
                           Bifana no Pão
                         </h4>
                         <span className="text-xs text-text-200 dark:text-slate-400">
-                          {activeOrder.bifanas_served ?? 0} de {activeOrder.bifanas_total ?? activeOrder.quantity} entregues
+                          {activeOrder.bifanas_served ?? 0} de{' '}
+                          {activeOrder.bifanas_total ?? activeOrder.quantity} entregues
                         </span>
                       </div>
                     </div>
 
-                    <span className={`text-xs font-black px-2.5 py-1 rounded-full uppercase ${
-                      (activeOrder.bifanas_remaining ?? 0) === 0
-                        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-orange-500 text-white'
-                    }`}>
-                      {(activeOrder.bifanas_remaining ?? 0) === 0 ? 'Concluído' : `${activeOrder.bifanas_remaining ?? 0} restante${(activeOrder.bifanas_remaining ?? 0) !== 1 ? 's' : ''}`}
+                    <span
+                      className={`text-xs font-black px-2.5 py-1 rounded-full uppercase ${
+                        (activeOrder.bifanas_remaining ?? 0) === 0
+                          ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-orange-500 text-white'
+                      }`}
+                    >
+                      {(activeOrder.bifanas_remaining ?? 0) === 0
+                        ? 'Concluído'
+                        : `${activeOrder.bifanas_remaining ?? 0} restante${(activeOrder.bifanas_remaining ?? 0) !== 1 ? 's' : ''}`}
                     </span>
                   </div>
 
@@ -619,8 +641,7 @@ const ChurrascoAdmin: React.FC = () => {
                     <button
                       type="button"
                       disabled={
-                        (activeOrder.bifanas_served ?? 0) <= 0 ||
-                        processingAction === 'bifana-undo'
+                        (activeOrder.bifanas_served ?? 0) <= 0 || processingAction === 'bifana-undo'
                       }
                       onClick={() => handleServeItem('bifana', 'undo')}
                       className="py-3 px-3 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-text-200 dark:text-slate-300 font-bold text-xs transition disabled:opacity-30 cursor-pointer"
@@ -632,11 +653,13 @@ const ChurrascoAdmin: React.FC = () => {
                 </div>
 
                 {/* CARTÃO BEBIDAS */}
-                <div className={`p-5 rounded-3xl border-2 transition-all ${
-                  (activeOrder.drinks_remaining ?? 0) === 0
-                    ? 'bg-gray-50 dark:bg-slate-900/40 border-gray-200 dark:border-slate-800 opacity-80'
-                    : 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-500/50 shadow-sm'
-                }`}>
+                <div
+                  className={`p-5 rounded-3xl border-2 transition-all ${
+                    (activeOrder.drinks_remaining ?? 0) === 0
+                      ? 'bg-gray-50 dark:bg-slate-900/40 border-gray-200 dark:border-slate-800 opacity-80'
+                      : 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-500/50 shadow-sm'
+                  }`}
+                >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="p-3 rounded-2xl bg-amber-500 text-white shadow-xs">
@@ -647,17 +670,23 @@ const ChurrascoAdmin: React.FC = () => {
                           Copos de Bebida
                         </h4>
                         <span className="text-xs text-text-200 dark:text-slate-400">
-                          {activeOrder.drinks_served ?? 0} de {activeOrder.drinks_total ?? (activeOrder.quantity * 2)} entregues (Cerveja, refrigerante ou água)
+                          {activeOrder.drinks_served ?? 0} de{' '}
+                          {activeOrder.drinks_total ?? activeOrder.quantity * 2} entregues (Cerveja,
+                          refrigerante ou água)
                         </span>
                       </div>
                     </div>
 
-                    <span className={`text-xs font-black px-2.5 py-1 rounded-full uppercase ${
-                      (activeOrder.drinks_remaining ?? 0) === 0
-                        ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-500 text-white'
-                    }`}>
-                      {(activeOrder.drinks_remaining ?? 0) === 0 ? 'Concluído' : `${activeOrder.drinks_remaining ?? 0} restante${(activeOrder.drinks_remaining ?? 0) !== 1 ? 's' : ''}`}
+                    <span
+                      className={`text-xs font-black px-2.5 py-1 rounded-full uppercase ${
+                        (activeOrder.drinks_remaining ?? 0) === 0
+                          ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500 text-white'
+                      }`}
+                    >
+                      {(activeOrder.drinks_remaining ?? 0) === 0
+                        ? 'Concluído'
+                        : `${activeOrder.drinks_remaining ?? 0} restante${(activeOrder.drinks_remaining ?? 0) !== 1 ? 's' : ''}`}
                     </span>
                   </div>
 
@@ -682,8 +711,7 @@ const ChurrascoAdmin: React.FC = () => {
                     <button
                       type="button"
                       disabled={
-                        (activeOrder.drinks_served ?? 0) <= 0 ||
-                        processingAction === 'drink-undo'
+                        (activeOrder.drinks_served ?? 0) <= 0 || processingAction === 'drink-undo'
                       }
                       onClick={() => handleServeItem('drink', 'undo')}
                       className="py-3 px-3 rounded-xl bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 text-text-200 dark:text-slate-300 font-bold text-xs transition disabled:opacity-30 cursor-pointer"

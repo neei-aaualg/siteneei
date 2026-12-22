@@ -123,9 +123,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
     setProductForm((prev) => {
       const current = prev.colors_available || ['Preto'];
       const exists = current.includes(colorName);
-      const next = exists
-        ? current.filter((c) => c !== colorName)
-        : [...current, colorName];
+      const next = exists ? current.filter((c) => c !== colorName) : [...current, colorName];
       return {
         ...prev,
         colors_available: next.length > 0 ? next : [colorName],
@@ -184,8 +182,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
   const handleUpdateSizeGuide = (sz: string, field: keyof SizeMeasurement, val: any) => {
     setProductForm((prev) => {
       const currentGuide = prev.size_guide ? { ...prev.size_guide } : { ...DEFAULT_SIZE_GUIDE };
-      const currentItem =
-        currentGuide[sz] ||
+      const currentItem = currentGuide[sz] ||
         DEFAULT_SIZE_GUIDE[sz as SweatSize] || {
           chest: 50,
           length: 70,
@@ -193,7 +190,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
           shoulder_to_wrist: 75,
           label: '',
         };
-      const parsedVal = field === 'label' ? val : (parseFloat(val) || 0);
+      const parsedVal = field === 'label' ? val : parseFloat(val) || 0;
       currentGuide[sz] = {
         ...currentItem,
         [field]: parsedVal,
@@ -262,7 +259,8 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                 {editingProduct ? 'Editar Produto do Catálogo' : 'Adicionar Novo Produto'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Gere o merchandising disponível para compra pelos estudantes de Engenharia Informática.
+                Gere o merchandising disponível para compra pelos estudantes de Engenharia
+                Informática.
               </p>
             </div>
           </div>
@@ -273,7 +271,10 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
             <div className="space-y-0.5">
               <span className="font-bold">Histórico Permanente das Encomendas:</span>
               <p className="text-[11px] text-cyan-800/90 dark:text-cyan-300/80 leading-relaxed">
-                O <strong>Nome da Peça</strong> configurado abaixo é guardado de forma imutável em cada encomenda no momento da compra. Mesmo que o produto venha a ser renomeado ou editado posteriormente, as encomendas já vendidas retêm o nome exato que tinham quando foram compradas.
+                O <strong>Nome da Peça</strong> configurado abaixo é guardado de forma imutável em
+                cada encomenda no momento da compra. Mesmo que o produto venha a ser renomeado ou
+                editado posteriormente, as encomendas já vendidas retêm o nome exato que tinham
+                quando foram compradas.
               </p>
             </div>
           </div>
@@ -299,10 +300,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       category: prev.category === 'Pack' ? 'Vestuário' : prev.category,
                     }));
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${!productForm.is_bundle
-                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    !productForm.is_bundle
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
                 >
                   Artigo Único
                 </button>
@@ -316,10 +318,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       bundle_items: prev.bundle_items || [],
                     }));
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${productForm.is_bundle
-                    ? 'bg-cyan-600 text-white shadow-xs'
-                    : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    productForm.is_bundle
+                      ? 'bg-cyan-600 text-white shadow-xs'
+                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                  }`}
                 >
                   <Package size={13} />
                   <span>Pack / Conjunto</span>
@@ -351,7 +354,8 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
 
                 {eligibleProducts.length === 0 ? (
                   <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold py-2">
-                    Ainda não existem outros artigos individuais criados. Cria primeiro os artigos individuais (ex: Sweat, T-Shirt) para poder juntá-los num Pack.
+                    Ainda não existem outros artigos individuais criados. Cria primeiro os artigos
+                    individuais (ex: Sweat, T-Shirt) para poder juntá-los num Pack.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -361,10 +365,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       return (
                         <div
                           key={p.id}
-                          className={`p-3 rounded-xl border transition-all ${isChecked
-                            ? 'bg-white dark:bg-slate-900 border-cyan-500 shadow-xs'
-                            : 'bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-80'
-                            }`}
+                          className={`p-3 rounded-xl border transition-all ${
+                            isChecked
+                              ? 'bg-white dark:bg-slate-900 border-cyan-500 shadow-xs'
+                              : 'bg-white/60 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-80'
+                          }`}
                         >
                           <div className="flex items-center justify-between gap-3">
                             <label className="flex items-center gap-3 cursor-pointer flex-1">
@@ -389,9 +394,14 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                   {p.title}
                                 </span>
                                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  Peça: <strong>{p.item_name}</strong> · Preço normal: <strong>{p.item_price.toFixed(2)} €</strong>
-                                  {p.colors_available && p.colors_available.length > 0 && ` · ${p.colors_available.length} cores`}
-                                  {p.sizes_available && p.sizes_available.length > 0 && ` · ${p.sizes_available.length} tamanhos`}
+                                  Peça: <strong>{p.item_name}</strong> · Preço normal:{' '}
+                                  <strong>{p.item_price.toFixed(2)} €</strong>
+                                  {p.colors_available &&
+                                    p.colors_available.length > 0 &&
+                                    ` · ${p.colors_available.length} cores`}
+                                  {p.sizes_available &&
+                                    p.sizes_available.length > 0 &&
+                                    ` · ${p.sizes_available.length} tamanhos`}
                                 </span>
                               </div>
                             </label>
@@ -425,10 +435,12 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                   <div className="p-3 rounded-xl bg-cyan-100/60 dark:bg-cyan-900/30 border border-cyan-300 dark:border-cyan-800 text-xs flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-cyan-900 dark:text-cyan-200 block font-medium">
-                        Soma dos artigos em separado: <strong className="font-mono">{sumIndividualPrices.toFixed(2)} €</strong>
+                        Soma dos artigos em separado:{' '}
+                        <strong className="font-mono">{sumIndividualPrices.toFixed(2)} €</strong>
                       </span>
                       <span className="text-slate-500 dark:text-slate-400 text-[11px]">
-                        Configura o Preço do Pack na Secção 3 abaixo para definir o preço especial promocional.
+                        Configura o Preço do Pack na Secção 3 abaixo para definir o preço especial
+                        promocional.
                       </span>
                     </div>
                     {bundlePrice > 0 && (
@@ -468,9 +480,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                   type="text"
                   required
                   value={productForm.title}
-                  onChange={(e) =>
-                    setProductForm((prev) => ({ ...prev, title: e.target.value }))
-                  }
+                  onChange={(e) => setProductForm((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="Ex: Sweat Oficial Engenharia Informática 2026"
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
                 />
@@ -523,10 +533,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       key={cat}
                       type="button"
                       onClick={() => setProductForm((prev) => ({ ...prev, category: cat }))}
-                      className={`text-[10px] px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${productForm.category === cat
-                        ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/50 font-bold'
-                        : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
-                        }`}
+                      className={`text-[10px] px-2 py-0.5 rounded-lg border transition-all cursor-pointer ${
+                        productForm.category === cat
+                          ? 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border-cyan-500/50 font-bold'
+                          : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                      }`}
                     >
                       {cat}
                     </button>
@@ -577,7 +588,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       />
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200 block">Pré-visualização da Foto</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 block">
+                        Pré-visualização da Foto
+                      </span>
                       Exibição completa da peça em formato integral sem cortes.
                     </div>
                   </div>
@@ -607,8 +620,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                     className="w-full sm:w-32 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-mono"
                   />
                   <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight">
-                    <strong className="text-cyan-600 dark:text-cyan-400">1</strong> = 1.º lugar no topo, <strong className="text-cyan-600 dark:text-cyan-400">2</strong> = 2.º lugar, etc. <br className="hidden sm:inline" />
-                    Valor <strong className="text-slate-700 dark:text-slate-300">0</strong> = ordem padrão por data no final do catálogo.
+                    <strong className="text-cyan-600 dark:text-cyan-400">1</strong> = 1.º lugar no
+                    topo, <strong className="text-cyan-600 dark:text-cyan-400">2</strong> = 2.º
+                    lugar, etc. <br className="hidden sm:inline" />
+                    Valor <strong className="text-slate-700 dark:text-slate-300">0</strong> = ordem
+                    padrão por data no final do catálogo.
                   </p>
                 </div>
               </div>
@@ -627,7 +643,8 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Estas características aparecem diretamente em destaque no cartão do artigo na loja pública.
+                Estas características aparecem diretamente em destaque no cartão do artigo na loja
+                pública.
               </p>
 
               {/* Lista de Features Atuais */}
@@ -759,10 +776,13 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                       4, 5 & 6. Personalização Dinâmica por Artigo no Checkout
                     </span>
                     <p className="text-[11px] text-cyan-800/90 dark:text-cyan-300/80 leading-relaxed">
-                      Como este produto é um <strong>Pack</strong> composto por vários artigos (ex: Casaco + T-Shirt), os tamanhos, cores disponíveis e tabelas de medidas são herdados automaticamente de cada peça individual.
+                      Como este produto é um <strong>Pack</strong> composto por vários artigos (ex:
+                      Casaco + T-Shirt), os tamanhos, cores disponíveis e tabelas de medidas são
+                      herdados automaticamente de cada peça individual.
                     </p>
                     <p className="text-[11px] text-cyan-800/90 dark:text-cyan-300/80 leading-relaxed">
-                      Ao comprar este pack, o estudante terá seletores independentes para escolher a cor e o tamanho específico de cada artigo.
+                      Ao comprar este pack, o estudante terá seletores independentes para escolher a
+                      cor e o tamanho específico de cada artigo.
                     </p>
                   </div>
                 </div>
@@ -782,10 +802,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                           key={sz}
                           type="button"
                           onClick={() => handleToggleSize(sz)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${isSelected
-                            ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm'
-                            : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50'
-                            }`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm'
+                              : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50'
+                          }`}
                         >
                           {sz} {isSelected && '✓'}
                         </button>
@@ -808,7 +829,8 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                     </div>
 
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Cores que os estudantes poderão escolher ao efetuar a encomenda desta peça na loja pública.
+                      Cores que os estudantes poderão escolher ao efetuar a encomenda desta peça na
+                      loja pública.
                     </p>
 
                     {/* Sugestões rápidas de cores predefinidas */}
@@ -825,10 +847,11 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                               key={preset}
                               type="button"
                               onClick={() => handleTogglePresetColor(preset)}
-                              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium border transition-all cursor-pointer ${isSelected
-                                ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 font-bold shadow-xs'
-                                : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
-                                }`}
+                              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                                isSelected
+                                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 font-bold shadow-xs'
+                                  : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                              }`}
                             >
                               <span
                                 className="w-3 h-3 rounded-full border border-black/20 dark:border-white/20 shrink-0"
@@ -849,11 +872,13 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                           Cores Ativas & Foto por Cor ({productForm.colors_available?.length || 0}):
                         </span>
                         <span className="text-[11px] text-slate-400">
-                          Opcional: atribui fotos específicas para trocar a imagem na loja ao escolher a cor
+                          Opcional: atribui fotos específicas para trocar a imagem na loja ao
+                          escolher a cor
                         </span>
                       </div>
 
-                      {(!productForm.colors_available || productForm.colors_available.length === 0) ? (
+                      {!productForm.colors_available ||
+                      productForm.colors_available.length === 0 ? (
                         <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold">
                           Nenhuma cor ativa selecionada. Adiciona pelo menos uma cor (ex: Preto).
                         </p>
@@ -959,7 +984,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                     </div>
 
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Ajusta as medidas em centímetros de cada tamanho para esta peça: Peito (A), Comprimento (B), Manga (C) e Ombro ao Punho (D). O guia será apresentado aos estudantes no modal da loja.
+                      Ajusta as medidas em centímetros de cada tamanho para esta peça: Peito (A),
+                      Comprimento (B), Manga (C) e Ombro ao Punho (D). O guia será apresentado aos
+                      estudantes no modal da loja.
                     </p>
 
                     <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50">
@@ -967,8 +994,10 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                         <thead>
                           <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 bg-slate-100/60 dark:bg-slate-900/60 font-bold">
                             <th className="py-2.5 px-3 w-14">Tam.</th>
-                            <th className="py-2.5 px-3">Medida do pescoço até ao cinto  (A) cm</th>
-                            <th className="py-2.5 px-3">Metade do diâmetro à altura do peito (B) cm</th>
+                            <th className="py-2.5 px-3">Medida do pescoço até ao cinto (A) cm</th>
+                            <th className="py-2.5 px-3">
+                              Metade do diâmetro à altura do peito (B) cm
+                            </th>
                             <th className="py-2.5 px-3">Medida de ombro a ombro (C) cm</th>
                             <th className="py-2.5 px-3">Ombro ao Punho (D) cm</th>
                             <th className="py-2.5 px-3">Nota / Observação</th>
@@ -976,8 +1005,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                           {productForm.sizes_available.map((sz) => {
-                            const currentItem =
-                              productForm.size_guide?.[sz] ||
+                            const currentItem = productForm.size_guide?.[sz] ||
                               DEFAULT_SIZE_GUIDE[sz] || {
                                 chest: 50,
                                 length: 70,
@@ -998,7 +1026,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                     min="0"
                                     step="0.5"
                                     value={currentItem.chest ?? ''}
-                                    onChange={(e) => handleUpdateSizeGuide(sz, 'chest', e.target.value)}
+                                    onChange={(e) =>
+                                      handleUpdateSizeGuide(sz, 'chest', e.target.value)
+                                    }
                                     className="w-20 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-xs focus:outline-none focus:border-cyan-500"
                                   />
                                 </td>
@@ -1008,7 +1038,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                     min="0"
                                     step="0.5"
                                     value={currentItem.length ?? ''}
-                                    onChange={(e) => handleUpdateSizeGuide(sz, 'length', e.target.value)}
+                                    onChange={(e) =>
+                                      handleUpdateSizeGuide(sz, 'length', e.target.value)
+                                    }
                                     className="w-20 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-xs focus:outline-none focus:border-cyan-500"
                                   />
                                 </td>
@@ -1018,7 +1050,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                     min="0"
                                     step="0.5"
                                     value={currentItem.sleeve ?? ''}
-                                    onChange={(e) => handleUpdateSizeGuide(sz, 'sleeve', e.target.value)}
+                                    onChange={(e) =>
+                                      handleUpdateSizeGuide(sz, 'sleeve', e.target.value)
+                                    }
                                     className="w-20 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-xs focus:outline-none focus:border-cyan-500"
                                   />
                                 </td>
@@ -1028,7 +1062,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                     min="0"
                                     step="0.5"
                                     value={currentItem.shoulder_to_wrist ?? ''}
-                                    onChange={(e) => handleUpdateSizeGuide(sz, 'shoulder_to_wrist', e.target.value)}
+                                    onChange={(e) =>
+                                      handleUpdateSizeGuide(sz, 'shoulder_to_wrist', e.target.value)
+                                    }
                                     className="w-20 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-mono text-xs focus:outline-none focus:border-cyan-500"
                                   />
                                 </td>
@@ -1036,7 +1072,9 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
                                   <input
                                     type="text"
                                     value={currentItem.label || ''}
-                                    onChange={(e) => handleUpdateSizeGuide(sz, 'label', e.target.value)}
+                                    onChange={(e) =>
+                                      handleUpdateSizeGuide(sz, 'label', e.target.value)
+                                    }
                                     placeholder="Ex: Médio (Mais comum)"
                                     className="w-full min-w-[130px] px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs focus:outline-none focus:border-cyan-500"
                                   />
@@ -1175,7 +1213,7 @@ export const ShopProductModal: React.FC<ShopProductModalProps> = ({
             </div>
           </form>
         </div>
-      </div >
-    </Portal >
+      </div>
+    </Portal>
   );
 };

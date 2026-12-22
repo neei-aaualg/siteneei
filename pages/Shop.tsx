@@ -224,7 +224,8 @@ export const Shop: React.FC = () => {
     const urlToken = urlParams.get('token');
 
     // Deteção de link direto de rastreio de encomenda (?track=SW-... ou ?order=SW-...)
-    const trackParam = urlParams.get('track') || urlParams.get('rastreio') || urlParams.get('order');
+    const trackParam =
+      urlParams.get('track') || urlParams.get('rastreio') || urlParams.get('order');
     if (trackParam) {
       setTrackerInitialId(trackParam);
       setIsTrackerOpen(true);
@@ -344,7 +345,7 @@ export const Shop: React.FC = () => {
                 totalAmount: st.totalAmount || prev?.totalAmount,
               }));
             })
-            .catch(() => { });
+            .catch(() => {});
         });
 
       // Limpa os parâmetros da URL sem recarregar
@@ -371,8 +372,18 @@ export const Shop: React.FC = () => {
 
     const isAvailableToBuy = sweatsAvailable || isAdminPreview;
     const sortedList = [...list].sort((a, b) => {
-      const prioA = (a.display_order && a.display_order > 0) ? a.display_order : ((a.priority && a.priority > 0) ? a.priority : 999999);
-      const prioB = (b.display_order && b.display_order > 0) ? b.display_order : ((b.priority && b.priority > 0) ? b.priority : 999999);
+      const prioA =
+        a.display_order && a.display_order > 0
+          ? a.display_order
+          : a.priority && a.priority > 0
+            ? a.priority
+            : 999999;
+      const prioB =
+        b.display_order && b.display_order > 0
+          ? b.display_order
+          : b.priority && b.priority > 0
+            ? b.priority
+            : 999999;
       if (prioA !== prioB) return prioA - prioB;
       return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
     });
@@ -382,25 +393,26 @@ export const Shop: React.FC = () => {
       name: c.title || c.item_name || 'Sweat Oficial Engenharia Informática',
       category: c.category || 'Vestuário',
       price: c.item_price,
-      imageUrl: isAvailableToBuy ? (c.image_url || '') : '',
+      imageUrl: isAvailableToBuy ? c.image_url || '' : '',
       badge: isAvailableToBuy
         ? isAdminPreview
           ? 'Modo Teste (0.50€)'
           : 'Já Disponível'
         : 'Brevemente',
       description:
-        c.description || 'Artigo oficial do Núcleo de Estudantes de Engenharia Informática da UAlg.',
+        c.description ||
+        'Artigo oficial do Núcleo de Estudantes de Engenharia Informática da UAlg.',
       features:
         c.features && c.features.length > 0
           ? c.features
           : [
-            `Artigo: ${c.item_name}`,
-            '80% Algodão cardado / 20% Poliéster (320g/m²)',
-            'Bordado de alta definição NEEI · Engenharia Informática',
-            c.allow_shipping
-              ? 'Recolha no Campus de Gambelas ou Envio CTT'
-              : 'Recolha no Campus de Gambelas',
-          ],
+              `Artigo: ${c.item_name}`,
+              '80% Algodão cardado / 20% Poliéster (320g/m²)',
+              'Bordado de alta definição NEEI · Engenharia Informática',
+              c.allow_shipping
+                ? 'Recolha no Campus de Gambelas ou Envio CTT'
+                : 'Recolha no Campus de Gambelas',
+            ],
       available: isAvailableToBuy && Boolean(c.is_active),
       isPreorder: true,
       sizes: c.sizes_available || ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'],
@@ -593,14 +605,14 @@ export const Shop: React.FC = () => {
 
       const bundleSelectionsPayload = activeCampaign?.is_bundle
         ? bundleResolvedItems.map((item) => {
-          const sel = bundleSelections[item.campaign_id];
-          return {
-            campaign_id: item.campaign_id,
-            item_name: item.item_name,
-            size: sel?.size || item.sizes_available[0] || 'M',
-            color: sel?.color || item.colors_available[0] || 'Preto',
-          };
-        })
+            const sel = bundleSelections[item.campaign_id];
+            return {
+              campaign_id: item.campaign_id,
+              item_name: item.item_name,
+              size: sel?.size || item.sizes_available[0] || 'M',
+              color: sel?.color || item.colors_available[0] || 'Preto',
+            };
+          })
         : undefined;
 
       // Cria a encomenda + PaymentIntent no backend (retorna clientSecret)
@@ -776,8 +788,8 @@ export const Shop: React.FC = () => {
             Oficial
           </h1>
           <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-            Adquire a merch do curso e/ou apoia as atividades e projetos dos estudantes de Engenharia
-            Informática da Universidade do Algarve.
+            Adquire a merch do curso e/ou apoia as atividades e projetos dos estudantes de
+            Engenharia Informática da Universidade do Algarve.
           </p>
 
           {/* Filtros de Categoria ou Ação de Rastreio */}
@@ -860,7 +872,12 @@ export const Shop: React.FC = () => {
                 <strong className="text-white block sm:inline mr-1">
                   Modo de Teste Admin Ativo (SHOW_TEST_SHOP):
                 </strong>
-                A testar compras reais da equipa. O valor da sweat foi ajustado para <strong className="text-white text-base underline decoration-cyan-400">0.50€</strong> (mínimo Stripe) para poderes testar com MB WAY, Cartão ou Apple Pay no telemóvel sem limitações de sandbox.
+                A testar compras reais da equipa. O valor da sweat foi ajustado para{' '}
+                <strong className="text-white text-base underline decoration-cyan-400">
+                  0.50€
+                </strong>{' '}
+                (mínimo Stripe) para poderes testar com MB WAY, Cartão ou Apple Pay no telemóvel sem
+                limitações de sandbox.
               </div>
             </div>
             <a
@@ -883,7 +900,8 @@ export const Shop: React.FC = () => {
                 <strong className="font-bold text-slate-900 dark:text-white block sm:inline mr-1">
                   Disponível Brevemente:
                 </strong>
-                As sweats oficiais ficarão disponíveis brevemente! Para mais informações e datas acompanha o nosso Instagram oficial.
+                As sweats oficiais ficarão disponíveis brevemente! Para mais informações e datas
+                acompanha o nosso Instagram oficial.
               </div>
             </div>
             <a
@@ -910,7 +928,9 @@ export const Shop: React.FC = () => {
               Nenhuma Campanha Ativa de Momento
             </h2>
             <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base leading-relaxed mb-6 max-w-lg mx-auto">
-              De momento não se encontra nenhuma campanha de merchandise ou pré-encomenda aberta. Acompanha o nosso Instagram oficial para o anúncio dos próximos lançamentos e novidades!
+              De momento não se encontra nenhuma campanha de merchandise ou pré-encomenda aberta.
+              Acompanha o nosso Instagram oficial para o anúncio dos próximos lançamentos e
+              novidades!
             </p>
 
             {/* Caixa de destaque para Seguir Encomenda */}
@@ -921,7 +941,8 @@ export const Shop: React.FC = () => {
                   <span>Já realizaste uma encomenda anteriormente?</span>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Podes consultar o estado da tua encomenda, dados de pagamento e levantamento no gabinete a qualquer altura com o teu código.
+                  Podes consultar o estado da tua encomenda, dados de pagamento e levantamento no
+                  gabinete a qualquer altura com o teu código.
                 </p>
               </div>
 
@@ -964,7 +985,9 @@ export const Shop: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-16">
             {filteredProducts.length === 0 ? (
               <div className="col-span-full py-12 text-center text-slate-500 dark:text-slate-400">
-                <p className="font-semibold text-base mb-2">Nenhum artigo encontrado nesta categoria.</p>
+                <p className="font-semibold text-base mb-2">
+                  Nenhum artigo encontrado nesta categoria.
+                </p>
                 <button
                   type="button"
                   onClick={() => setActiveCategory('all')}
@@ -975,279 +998,321 @@ export const Shop: React.FC = () => {
               </div>
             ) : (
               filteredProducts.map((prod) => {
-            const currentCardColor = previewColors[prod.id] || (prod.colors && prod.colors[0]) || '';
-            const cardImage = (prod.colorImages && currentCardColor && prod.colorImages[currentCardColor]) || prod.imageUrl;
+                const currentCardColor =
+                  previewColors[prod.id] || (prod.colors && prod.colors[0]) || '';
+                const cardImage =
+                  (prod.colorImages && currentCardColor && prod.colorImages[currentCardColor]) ||
+                  prod.imageUrl;
 
-            return (
-              <div
-                key={prod.id}
-                className="bg-white dark:bg-[#0c1724] border border-slate-200 dark:border-cyan-950/80 rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all flex flex-col group"
-              >
-                {prod.available ? (
-                  /* Com foto quando disponível (ajustada em formato integral sem cortes) */
-                  <div className="relative aspect-square overflow-hidden bg-slate-900 flex items-center justify-center p-3 sm:p-5">
-                    {cardImage ? (
-                      <>
-                        <img
-                          src={cardImage}
-                          alt={prod.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-500"
-                          onError={(e) => {
-                            const target = e.currentTarget;
-                            target.style.display = 'none';
-                            const fallback = target.nextElementSibling as HTMLElement | null;
-                            if (fallback) fallback.style.display = 'flex';
-                          }}
-                        />
-                        <div className="hidden flex-col items-center justify-center p-6 text-center">
-                          <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-inner">
-                            {prod.category === 'Pack' || prod.campaignData?.is_bundle ? (
-                              <Package size={30} className="text-cyan-400" />
-                            ) : (
-                              <Shirt size={30} className="text-cyan-400" />
-                            )}
+                return (
+                  <div
+                    key={prod.id}
+                    className="bg-white dark:bg-[#0c1724] border border-slate-200 dark:border-cyan-950/80 rounded-3xl overflow-hidden shadow-xl hover:shadow-2xl transition-all flex flex-col group"
+                  >
+                    {prod.available ? (
+                      /* Com foto quando disponível (ajustada em formato integral sem cortes) */
+                      <div className="relative aspect-square overflow-hidden bg-slate-900 flex items-center justify-center p-3 sm:p-5">
+                        {cardImage ? (
+                          <>
+                            <img
+                              src={cardImage}
+                              alt={prod.name}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-500"
+                              onError={(e) => {
+                                const target = e.currentTarget;
+                                target.style.display = 'none';
+                                const fallback = target.nextElementSibling as HTMLElement | null;
+                                if (fallback) fallback.style.display = 'flex';
+                              }}
+                            />
+                            <div className="hidden flex-col items-center justify-center p-6 text-center">
+                              <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-inner">
+                                {prod.category === 'Pack' || prod.campaignData?.is_bundle ? (
+                                  <Package size={30} className="text-cyan-400" />
+                                ) : (
+                                  <Shirt size={30} className="text-cyan-400" />
+                                )}
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex flex-col items-center justify-center p-6 text-center">
+                            <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-inner">
+                              {prod.category === 'Pack' || prod.campaignData?.is_bundle ? (
+                                <Package size={30} className="text-cyan-400" />
+                              ) : (
+                                <Shirt size={30} className="text-cyan-400" />
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center p-6 text-center">
-                        <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-inner">
-                          {prod.category === 'Pack' || prod.campaignData?.is_bundle ? (
-                            <Package size={30} className="text-cyan-400" />
-                          ) : (
-                            <Shirt size={30} className="text-cyan-400" />
+                        )}
+                        <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md bg-emerald-600/90 text-white border border-emerald-400/40">
+                            <span className="w-2 h-2 rounded-full bg-emerald-200 animate-pulse" />
+                            <span>{prod.badge}</span>
+                          </span>
+                          {daysLeft !== null && daysLeft > 0 && (
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md bg-slate-950/80 text-cyan-300 border border-cyan-500/40">
+                              <Clock size={13} className="text-cyan-400 shrink-0" />
+                              <span>{daysLeft} dias restantes</span>
+                            </span>
                           )}
                         </div>
+                        <div className="absolute bottom-3.5 right-3.5 bg-slate-950/85 backdrop-blur-md border border-cyan-500/30 text-white font-black text-lg px-3.5 py-1 rounded-xl shadow-lg flex items-baseline gap-1">
+                          <span>{prod.price.toFixed(2)}€</span>
+                          <span className="text-[10px] font-semibold text-cyan-300 tracking-normal">
+                            (+ taxas)
+                          </span>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Sem foto quando indisponível */
+                      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-900 via-[#0a1526] to-[#04243a] flex flex-col items-center justify-center p-8 text-center border-b border-slate-200 dark:border-slate-800/80">
+                        <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mb-3 shadow-inner">
+                          <Shirt size={32} className="text-cyan-400" />
+                        </div>
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-400 bg-cyan-950/80 border border-cyan-500/40 px-3.5 py-1 rounded-full mb-2">
+                          Brevemente
+                        </span>
+                        <p className="text-xs text-slate-400 max-w-[220px] leading-relaxed">
+                          O modelo oficial e fotografias ficaram disponíveis com a abertura das
+                          encomendas.
+                        </p>
                       </div>
                     )}
-                    <div className="absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md bg-emerald-600/90 text-white border border-emerald-400/40">
-                        <span className="w-2 h-2 rounded-full bg-emerald-200 animate-pulse" />
-                        <span>{prod.badge}</span>
-                      </span>
-                      {daysLeft !== null && daysLeft > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full shadow-lg backdrop-blur-md bg-slate-950/80 text-cyan-300 border border-cyan-500/40">
-                          <Clock size={13} className="text-cyan-400 shrink-0" />
-                          <span>{daysLeft} dias restantes</span>
-                        </span>
-                      )}
-                    </div>
-                    <div className="absolute bottom-3.5 right-3.5 bg-slate-950/85 backdrop-blur-md border border-cyan-500/30 text-white font-black text-lg px-3.5 py-1 rounded-xl shadow-lg flex items-baseline gap-1">
-                      <span>{prod.price.toFixed(2)}€</span>
-                      <span className="text-[10px] font-semibold text-cyan-300 tracking-normal">(+ taxas)</span>
-                    </div>
-                  </div>
-                ) : (
-                  /* Sem foto quando indisponível */
-                  <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-slate-900 via-[#0a1526] to-[#04243a] flex flex-col items-center justify-center p-8 text-center border-b border-slate-200 dark:border-slate-800/80">
-                    <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mb-3 shadow-inner">
-                      <Shirt size={32} className="text-cyan-400" />
-                    </div>
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-400 bg-cyan-950/80 border border-cyan-500/40 px-3.5 py-1 rounded-full mb-2">
-                      Brevemente
-                    </span>
-                    <p className="text-xs text-slate-400 max-w-[220px] leading-relaxed">
-                      O modelo oficial e fotografias ficaram disponíveis com a abertura das encomendas.
-                    </p>
-                  </div>
-                )}
 
-                {/* Informações e Detalhes */}
-                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                  {prod.available ? (
-                    <>
-                      <div>
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-                          <span className="uppercase tracking-wider font-bold text-cyan-600 dark:text-cyan-400">
-                            {prod.category || 'Vestuário'}
-                          </span>
-                        </div>
-                        <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
-                          {prod.name}
-                        </h3>
-
-                        <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                          {prod.features.map((f, i) => (
-                            <li key={i} className="flex items-center gap-2">
-                              <CheckCircle2 size={14} className="text-cyan-500 flex-shrink-0" />
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-
-                        {/* Se for Pack, lista os artigos incluídos no conjunto */}
-                        {prod.campaignData?.is_bundle && prod.campaignData.bundle_items && prod.campaignData.bundle_items.length > 0 && (
-                          <div className="mt-3 p-3 rounded-2xl bg-cyan-50/20 dark:bg-cyan-950/40 border border-cyan-500/30 text-xs space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1">
-                                <Package size={12} />
-                                Artigos Incluídos no Pack ({prod.campaignData.bundle_items.length})
-                              </span>
-                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-600 dark:text-cyan-300">
-                                Pack Especial
+                    {/* Informações e Detalhes */}
+                    <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                      {prod.available ? (
+                        <>
+                          <div>
+                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                              <span className="uppercase tracking-wider font-bold text-cyan-600 dark:text-cyan-400">
+                                {prod.category || 'Vestuário'}
                               </span>
                             </div>
-                            <div className="space-y-1">
-                              {prod.campaignData.bundle_items.map((bi, idx) => (
-                                <div key={idx} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 font-medium">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
-                                  <span className="truncate">{bi.item_name || 'Artigo'}</span>
-                                </div>
+                            <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+                              {prod.name}
+                            </h3>
+
+                            <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                              {prod.features.map((f, i) => (
+                                <li key={i} className="flex items-center gap-2">
+                                  <CheckCircle2 size={14} className="text-cyan-500 flex-shrink-0" />
+                                  <span>{f}</span>
+                                </li>
                               ))}
-                            </div>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 block pt-0.5 italic">
-                              Cores e tamanhos selecionados individualmente para cada peça.
-                            </span>
-                          </div>
-                        )}
+                            </ul>
 
-                        {/* Seletor minimalista de cores no cartão (apenas para artigos individuais) */}
-                        {!prod.campaignData?.is_bundle && prod.colors && prod.colors.length > 0 && (
-                          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {prod.colors.map((c) => {
-                                const isCardColorSelected = currentCardColor === c;
-                                const hex = getColorHex(c);
-                                return (
-                                  <button
-                                    key={c}
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPreviewColors((prev) => ({ ...prev, [prod.id]: c }));
-                                    }}
-                                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${isCardColorSelected
-                                      ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 shadow-xs'
-                                      : 'bg-slate-50 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
-                                      }`}
-                                    title={`Ver na cor ${c}`}
-                                  >
-                                    <span
-                                      className="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/20 shrink-0"
-                                      style={{ backgroundColor: hex }}
-                                    />
-                                    <span>{c}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                            {/* Se for Pack, lista os artigos incluídos no conjunto */}
+                            {prod.campaignData?.is_bundle &&
+                              prod.campaignData.bundle_items &&
+                              prod.campaignData.bundle_items.length > 0 && (
+                                <div className="mt-3 p-3 rounded-2xl bg-cyan-50/20 dark:bg-cyan-950/40 border border-cyan-500/30 text-xs space-y-1.5">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1">
+                                      <Package size={12} />
+                                      Artigos Incluídos no Pack (
+                                      {prod.campaignData.bundle_items.length})
+                                    </span>
+                                    <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-600 dark:text-cyan-300">
+                                      Pack Especial
+                                    </span>
+                                  </div>
+                                  <div className="space-y-1">
+                                    {prod.campaignData.bundle_items.map((bi, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300 font-medium"
+                                      >
+                                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
+                                        <span className="truncate">{bi.item_name || 'Artigo'}</span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block pt-0.5 italic">
+                                    Cores e tamanhos selecionados individualmente para cada peça.
+                                  </span>
+                                </div>
+                              )}
 
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (prod.campaignData) {
-                              setSelectedProductCampaign(prod.campaignData);
-                              if (prod.campaignData.is_bundle && prod.campaignData.bundle_items) {
-                                const initBundle: Record<string, { size: SweatSize | string; color?: string }> = {};
-                                prod.campaignData.bundle_items.forEach((bi) => {
-                                  const orig = campaignsList.find((c) => c.id === bi.campaign_id);
-                                  const availableSizes = orig?.sizes_available?.length
-                                    ? sortSweatSizes(orig.sizes_available)
-                                    : ['M'];
-                                  const defaultSize = availableSizes.includes('M') ? 'M' : availableSizes[0] || 'M';
-                                  const defaultColor = orig?.colors_available?.length ? orig.colors_available[0] : 'Preto';
-                                  initBundle[bi.campaign_id] = {
-                                    size: defaultSize,
-                                    color: defaultColor,
-                                  };
-                                });
-                                setBundleSelections(initBundle);
-                              } else {
-                                if (prod.campaignData.sizes_available?.length) {
-                                  const sorted = sortSweatSizes(prod.campaignData.sizes_available);
-                                  if (!sorted.includes(selectedSize)) {
-                                    setSelectedSize(sorted[0]);
+                            {/* Seletor minimalista de cores no cartão (apenas para artigos individuais) */}
+                            {!prod.campaignData?.is_bundle &&
+                              prod.colors &&
+                              prod.colors.length > 0 && (
+                                <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    {prod.colors.map((c) => {
+                                      const isCardColorSelected = currentCardColor === c;
+                                      const hex = getColorHex(c);
+                                      return (
+                                        <button
+                                          key={c}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setPreviewColors((prev) => ({ ...prev, [prod.id]: c }));
+                                          }}
+                                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                            isCardColorSelected
+                                              ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 shadow-xs'
+                                              : 'bg-slate-50 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                                          }`}
+                                          title={`Ver na cor ${c}`}
+                                        >
+                                          <span
+                                            className="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/20 shrink-0"
+                                            style={{ backgroundColor: hex }}
+                                          />
+                                          <span>{c}</span>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                          </div>
+
+                          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (prod.campaignData) {
+                                  setSelectedProductCampaign(prod.campaignData);
+                                  if (
+                                    prod.campaignData.is_bundle &&
+                                    prod.campaignData.bundle_items
+                                  ) {
+                                    const initBundle: Record<
+                                      string,
+                                      { size: SweatSize | string; color?: string }
+                                    > = {};
+                                    prod.campaignData.bundle_items.forEach((bi) => {
+                                      const orig = campaignsList.find(
+                                        (c) => c.id === bi.campaign_id
+                                      );
+                                      const availableSizes = orig?.sizes_available?.length
+                                        ? sortSweatSizes(orig.sizes_available)
+                                        : ['M'];
+                                      const defaultSize = availableSizes.includes('M')
+                                        ? 'M'
+                                        : availableSizes[0] || 'M';
+                                      const defaultColor = orig?.colors_available?.length
+                                        ? orig.colors_available[0]
+                                        : 'Preto';
+                                      initBundle[bi.campaign_id] = {
+                                        size: defaultSize,
+                                        color: defaultColor,
+                                      };
+                                    });
+                                    setBundleSelections(initBundle);
+                                  } else {
+                                    if (prod.campaignData.sizes_available?.length) {
+                                      const sorted = sortSweatSizes(
+                                        prod.campaignData.sizes_available
+                                      );
+                                      if (!sorted.includes(selectedSize)) {
+                                        setSelectedSize(sorted[0]);
+                                      }
+                                    }
+                                    if (
+                                      currentCardColor &&
+                                      prod.campaignData.colors_available?.includes(currentCardColor)
+                                    ) {
+                                      setSelectedColor(currentCardColor);
+                                    } else if (prod.campaignData.colors_available?.length) {
+                                      setSelectedColor(prod.campaignData.colors_available[0]);
+                                    } else {
+                                      setSelectedColor('Preto');
+                                    }
                                   }
                                 }
-                                if (currentCardColor && prod.campaignData.colors_available?.includes(currentCardColor)) {
-                                  setSelectedColor(currentCardColor);
-                                } else if (prod.campaignData.colors_available?.length) {
-                                  setSelectedColor(prod.campaignData.colors_available[0]);
-                                } else {
-                                  setSelectedColor('Preto');
-                                }
-                              }
-                            }
-                            setIsCheckoutOpen(true);
-                          }}
-                          className="w-full py-3 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/30 transition-all cursor-pointer"
-                        >
-                          <ShoppingBag size={18} />
-                          <span>{prod.campaignData?.is_bundle ? 'Comprar Pack' : 'Pré-encomendar'}</span>
-                        </button>
+                                setIsCheckoutOpen(true);
+                              }}
+                              className="w-full py-3 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-600/30 transition-all cursor-pointer"
+                            >
+                              <ShoppingBag size={18} />
+                              <span>
+                                {prod.campaignData?.is_bundle ? 'Comprar Pack' : 'Pré-encomendar'}
+                              </span>
+                            </button>
 
-                        {((prod.category || 'Vestuário').toLowerCase() === 'vestuário' || prod.campaignData?.is_bundle) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (prod.campaignData) {
-                                setSelectedProductCampaign(prod.campaignData);
-                                if (prod.campaignData.is_bundle && prod.campaignData.bundle_items?.length) {
-                                  const firstItem = campaignsList.find((c) => c.id === prod.campaignData?.bundle_items?.[0]?.campaign_id);
-                                  setSizeGuideCampaign(firstItem || prod.campaignData);
-                                } else {
-                                  setSizeGuideCampaign(prod.campaignData);
-                                }
-                              }
-                              setIsSizeGuideOpen(true);
-                            }}
-                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-                            title="Ver Guia de Tamanhos"
-                          >
-                            <Ruler size={18} />
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div>
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
-                          <span className="uppercase tracking-wider font-bold text-cyan-600 dark:text-cyan-400">
-                            {prod.category || 'Vestuário'}
-                          </span>
-                          <span className="font-semibold text-cyan-600 dark:text-cyan-400">
-                            Em Breve
-                          </span>
-                        </div>
-                        <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                          {prod.name}
-                        </h3>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
-                          As sweats oficiais do curso de Engenharia Informática{' '}
-                          <strong>ficarão disponíveis brevemente</strong>!
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                          Acompanha o nosso Instagram oficial para mais informações, datas de abertura
-                          e detalhes do lançamento oficial.
-                        </p>
-                      </div>
+                            {((prod.category || 'Vestuário').toLowerCase() === 'vestuário' ||
+                              prod.campaignData?.is_bundle) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (prod.campaignData) {
+                                    setSelectedProductCampaign(prod.campaignData);
+                                    if (
+                                      prod.campaignData.is_bundle &&
+                                      prod.campaignData.bundle_items?.length
+                                    ) {
+                                      const firstItem = campaignsList.find(
+                                        (c) =>
+                                          c.id === prod.campaignData?.bundle_items?.[0]?.campaign_id
+                                      );
+                                      setSizeGuideCampaign(firstItem || prod.campaignData);
+                                    } else {
+                                      setSizeGuideCampaign(prod.campaignData);
+                                    }
+                                  }
+                                  setIsSizeGuideOpen(true);
+                                }}
+                                className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                                title="Ver Guia de Tamanhos"
+                              >
+                                <Ruler size={18} />
+                              </button>
+                            )}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div>
+                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                              <span className="uppercase tracking-wider font-bold text-cyan-600 dark:text-cyan-400">
+                                {prod.category || 'Vestuário'}
+                              </span>
+                              <span className="font-semibold text-cyan-600 dark:text-cyan-400">
+                                Em Breve
+                              </span>
+                            </div>
+                            <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                              {prod.name}
+                            </h3>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
+                              As sweats oficiais do curso de Engenharia Informática{' '}
+                              <strong>ficarão disponíveis brevemente</strong>!
+                            </p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                              Acompanha o nosso Instagram oficial para mais informações, datas de
+                              abertura e detalhes do lançamento oficial.
+                            </p>
+                          </div>
 
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                        <a
-                          href="https://instagram.com/neeiualg"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-600/25 transition-all cursor-pointer"
-                        >
-                          <Instagram size={18} />
-                          <span>Acompanhar no Instagram (@neeiualg)</span>
-                          <ExternalLink size={14} className="opacity-80" />
-                        </a>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          }))}
-        </div>
+                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                            <a
+                              href="https://instagram.com/neeiualg"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-500 hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-pink-600/25 transition-all cursor-pointer"
+                            >
+                              <Instagram size={18} />
+                              <span>Acompanhar no Instagram (@neeiualg)</span>
+                              <ExternalLink size={14} className="opacity-80" />
+                            </a>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         )}
 
         {/* Modal / Ecrã de Checkout (Pré-encomenda da Sweat) */}
@@ -1270,11 +1335,15 @@ export const Shop: React.FC = () => {
                           : 'Escolhe o método de pagamento'}
                       </h2>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full ${checkoutStep === 1 ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400'}`}>
+                        <span
+                          className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full ${checkoutStep === 1 ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-700 text-slate-400'}`}
+                        >
                           1. Dados
                         </span>
                         <ChevronRight size={11} className="text-slate-500" />
-                        <span className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full ${checkoutStep === 2 ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-800 text-slate-500'}`}>
+                        <span
+                          className={`text-[10px] sm:text-xs font-semibold px-2 py-0.5 rounded-full ${checkoutStep === 2 ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-800 text-slate-500'}`}
+                        >
                           2. Pagamento
                         </span>
                       </div>
@@ -1299,7 +1368,6 @@ export const Shop: React.FC = () => {
 
                 {/* Conteúdo com scroll interno suave */}
                 <div className="p-4 sm:p-5 overflow-y-auto flex-1 overscroll-contain">
-
                   {!sweatsAvailable && !isAdminPreview ? (
                     <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-sm">
                       As encomendas do merchandise estão temporariamente suspensas de momento.
@@ -1328,19 +1396,29 @@ export const Shop: React.FC = () => {
                                 }}
                               />
                               <div className="hidden items-center justify-center text-cyan-400">
-                                {activeCampaign?.is_bundle ? <Package size={24} /> : <Shirt size={24} />}
+                                {activeCampaign?.is_bundle ? (
+                                  <Package size={24} />
+                                ) : (
+                                  <Shirt size={24} />
+                                )}
                               </div>
                             </>
                           ) : (
                             <div className="flex items-center justify-center text-cyan-400">
-                              {activeCampaign?.is_bundle ? <Package size={24} /> : <Shirt size={24} />}
+                              {activeCampaign?.is_bundle ? (
+                                <Package size={24} />
+                              ) : (
+                                <Shirt size={24} />
+                              )}
                             </div>
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 block truncate">
-                              {activeCampaign?.is_bundle ? 'Pack Promocional' : activeCampaign?.category || 'Vestuário'}
+                              {activeCampaign?.is_bundle
+                                ? 'Pack Promocional'
+                                : activeCampaign?.category || 'Vestuário'}
                             </span>
                             {activeCampaign?.is_bundle && (
                               <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-600 dark:text-cyan-300">
@@ -1354,7 +1432,9 @@ export const Shop: React.FC = () => {
                           {!activeCampaign?.is_bundle ? (
                             <div className="flex flex-wrap items-center gap-1.5 mt-1">
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                                <span>Tamanho: <strong>{selectedSize}</strong></span>
+                                <span>
+                                  Tamanho: <strong>{selectedSize}</strong>
+                                </span>
                               </span>
                             </div>
                           ) : (
@@ -1384,11 +1464,15 @@ export const Shop: React.FC = () => {
                           <div className="flex items-center justify-between">
                             <label className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                               <Package size={15} className="text-cyan-500" />
-                              <span>Configura os artigos do teu Pack ({bundleResolvedItems.length} peças)</span>
+                              <span>
+                                Configura os artigos do teu Pack ({bundleResolvedItems.length}{' '}
+                                peças)
+                              </span>
                             </label>
                             {bundleSavingsInfo && (
                               <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-400/30">
-                                Poupa {bundleSavingsInfo.savings.toFixed(2)}€ ({bundleSavingsInfo.percent}% OFF)
+                                Poupa {bundleSavingsInfo.savings.toFixed(2)}€ (
+                                {bundleSavingsInfo.percent}% OFF)
                               </span>
                             )}
                           </div>
@@ -1399,7 +1483,8 @@ export const Shop: React.FC = () => {
                                 size: item.sizes_available[0] || 'M',
                                 color: item.colors_available[0] || 'Preto',
                               };
-                              const itemColor = currentSel.color || item.colors_available[0] || 'Preto';
+                              const itemColor =
+                                currentSel.color || item.colors_available[0] || 'Preto';
                               const itemImage =
                                 (itemColor && item.color_images?.[itemColor]) || item.image_url;
                               const isClothingItem = item.category.toLowerCase() === 'vestuário';
@@ -1423,7 +1508,8 @@ export const Shop: React.FC = () => {
                                               onError={(e) => {
                                                 const target = e.currentTarget;
                                                 target.style.display = 'none';
-                                                const fallback = target.nextElementSibling as HTMLElement | null;
+                                                const fallback =
+                                                  target.nextElementSibling as HTMLElement | null;
                                                 if (fallback) fallback.style.display = 'flex';
                                               }}
                                             />
@@ -1490,10 +1576,11 @@ export const Shop: React.FC = () => {
                                                 },
                                               }));
                                             }}
-                                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${isSel
-                                              ? 'bg-cyan-600 text-white border-cyan-500 shadow-xs'
-                                              : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50'
-                                              }`}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                                              isSel
+                                                ? 'bg-cyan-600 text-white border-cyan-500 shadow-xs'
+                                                : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50'
+                                            }`}
                                           >
                                             {sz}
                                           </button>
@@ -1532,10 +1619,11 @@ export const Shop: React.FC = () => {
                                                   },
                                                 }));
                                               }}
-                                              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${isSel
-                                                ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 font-bold shadow-xs'
-                                                : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
-                                                }`}
+                                              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                                isSel
+                                                  ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 font-bold shadow-xs'
+                                                  : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                                              }`}
                                             >
                                               <span
                                                 className="w-3 h-3 rounded-full border border-black/20 dark:border-white/20 shrink-0"
@@ -1591,10 +1679,11 @@ export const Shop: React.FC = () => {
                                     key={sz}
                                     type="button"
                                     onClick={() => setSelectedSize(sz)}
-                                    className={`py-1.5 px-1 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${isSelected
-                                      ? 'bg-cyan-600 text-white border-cyan-500 shadow-md scale-102'
-                                      : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/60'
-                                      }`}
+                                    className={`py-1.5 px-1 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                                      isSelected
+                                        ? 'bg-cyan-600 text-white border-cyan-500 shadow-md scale-102'
+                                        : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/60'
+                                    }`}
                                   >
                                     {sz}
                                   </button>
@@ -1615,10 +1704,11 @@ export const Shop: React.FC = () => {
                                       key={colorName}
                                       type="button"
                                       onClick={() => setSelectedColor(colorName)}
-                                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer ${isSelected
-                                        ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 font-bold shadow-xs'
-                                        : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
-                                        }`}
+                                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-cyan-500/15 border-cyan-500 text-cyan-700 dark:text-cyan-300 ring-1 ring-cyan-500/50 font-bold shadow-xs'
+                                          : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                                      }`}
                                     >
                                       <span
                                         className="w-3.5 h-3.5 rounded-full border border-black/20 dark:border-white/20 shrink-0"
@@ -1626,7 +1716,10 @@ export const Shop: React.FC = () => {
                                       />
                                       <span>{colorName}</span>
                                       {isSelected && (
-                                        <Check size={13} className="text-cyan-500 stroke-[3] shrink-0" />
+                                        <Check
+                                          size={13}
+                                          className="text-cyan-500 stroke-[3] shrink-0"
+                                        />
                                       )}
                                     </button>
                                   );
@@ -1648,10 +1741,11 @@ export const Shop: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setDeliveryType('pickup')}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${deliveryType === 'pickup'
-                              ? 'bg-cyan-50/50 dark:bg-cyan-950/30 border-cyan-500 ring-1 ring-cyan-500/50'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                              }`}
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              deliveryType === 'pickup'
+                                ? 'bg-cyan-50/50 dark:bg-cyan-950/30 border-cyan-500 ring-1 ring-cyan-500/50'
+                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                            }`}
                           >
                             <div className="flex items-center justify-between mb-1">
                               <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
@@ -1663,7 +1757,8 @@ export const Shop: React.FC = () => {
                               </span>
                             </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                              {activeCampaign?.pickup_location || 'Recolha na Sala 0.18, Edifício 1, Campus de Gambelas.'}
+                              {activeCampaign?.pickup_location ||
+                                'Recolha na Sala 0.18, Edifício 1, Campus de Gambelas.'}
                             </p>
                           </button>
 
@@ -1671,10 +1766,11 @@ export const Shop: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setDeliveryType('shipping')}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${deliveryType === 'shipping'
-                              ? 'bg-cyan-50/50 dark:bg-cyan-950/30 border-cyan-500 ring-1 ring-cyan-500/50'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                              }`}
+                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                              deliveryType === 'shipping'
+                                ? 'bg-cyan-50/50 dark:bg-cyan-950/30 border-cyan-500 ring-1 ring-cyan-500/50'
+                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                            }`}
                           >
                             <div className="flex items-center justify-between mb-1">
                               <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
@@ -1724,7 +1820,9 @@ export const Shop: React.FC = () => {
                                 placeholder="8000-000"
                                 className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 font-mono"
                               />
-                              <span className="text-[10px] text-slate-400 block mt-0.5">Formato 0000-000</span>
+                              <span className="text-[10px] text-slate-400 block mt-0.5">
+                                Formato 0000-000
+                              </span>
                             </div>
 
                             <div>
@@ -1779,7 +1877,9 @@ export const Shop: React.FC = () => {
                               placeholder="Teu nome completo"
                               className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
                             />
-                            <span className="text-[10px] text-slate-400 block mt-0.5">Apenas letras e espaços</span>
+                            <span className="text-[10px] text-slate-400 block mt-0.5">
+                              Apenas letras e espaços
+                            </span>
                           </div>
                           <div>
                             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -1793,7 +1893,9 @@ export const Shop: React.FC = () => {
                               placeholder="aXXXXX@ualg.pt"
                               className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
                             />
-                            <span className="text-[10px] text-slate-400 block mt-0.5">Onde receberás o comprovativo</span>
+                            <span className="text-[10px] text-slate-400 block mt-0.5">
+                              Onde receberás o comprovativo
+                            </span>
                           </div>
                         </div>
 
@@ -1931,9 +2033,14 @@ export const Shop: React.FC = () => {
 
                         <div className="space-y-1.5 text-slate-600 dark:text-slate-400">
                           <div className="flex justify-between">
-                            <span>{activeCampaign?.item_name || 'Sweat Oficial'} ({selectedSize})</span>
+                            <span>
+                              {activeCampaign?.item_name || 'Sweat Oficial'} ({selectedSize})
+                            </span>
                             <span className="font-medium text-slate-800 dark:text-slate-200">
-                              {(activeCampaign?.item_price ?? 0).toFixed(2)}€ <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">(+ taxas)</span>
+                              {(activeCampaign?.item_price ?? 0).toFixed(2)}€{' '}
+                              <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                                (+ taxas)
+                              </span>
                             </span>
                           </div>
                           <div className="flex justify-between">
@@ -1949,9 +2056,11 @@ export const Shop: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex justify-between items-center text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40 px-2.5 py-1.5 rounded-lg border border-cyan-200 dark:border-cyan-800/60">
-                            <span className="font-medium">Taxa de processamento / pagamento (0,25€ + 1,5%)</span>
+                            <span className="font-medium">
+                              Taxa de processamento / pagamento (0,25€ + 1,5%)
+                            </span>
                             <span className="font-bold text-cyan-600 dark:text-cyan-400">
-                              +{((stripePaymentFee || paymentFee)).toFixed(2)}€
+                              +{(stripePaymentFee || paymentFee).toFixed(2)}€
                             </span>
                           </div>
                         </div>
@@ -1965,7 +2074,8 @@ export const Shop: React.FC = () => {
 
                         <div className="text-slate-500 dark:text-slate-400 flex flex-col gap-1 pt-2 border-t border-slate-200/60 dark:border-slate-800/60 text-[11px]">
                           <div>
-                            <strong className="text-slate-700 dark:text-slate-300">Aluno:</strong> {studentName} ({studentEmail}) · {phoneNumber}
+                            <strong className="text-slate-700 dark:text-slate-300">Aluno:</strong>{' '}
+                            {studentName} ({studentEmail}) · {phoneNumber}
                           </div>
                           <div>
                             <strong className="text-slate-700 dark:text-slate-300">Entrega:</strong>{' '}
@@ -2008,7 +2118,9 @@ export const Shop: React.FC = () => {
                           className="text-xs text-slate-500 hover:text-cyan-600 dark:hover:text-cyan-400 inline-flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <ChevronLeft size={13} />
-                          <span>Desejas alterar o tamanho ou a morada? Clica aqui para voltar atrás</span>
+                          <span>
+                            Desejas alterar o tamanho ou a morada? Clica aqui para voltar atrás
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -2045,14 +2157,23 @@ export const Shop: React.FC = () => {
                   </p>
                 )}
                 <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                  Medidas aproximadas com a peça esticada numa superfície plana. Clica num tamanho para o selecionar diretamente.
+                  Medidas aproximadas com a peça esticada numa superfície plana. Clica num tamanho
+                  para o selecionar diretamente.
                 </p>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
-                  <div><strong className="text-slate-900 dark:text-white">A:</strong> Altura</div>
-                  <div><strong className="text-slate-900 dark:text-white">B:</strong> Largura</div>
-                  <div><strong className="text-slate-900 dark:text-white">C:</strong> Ombro a Ombro</div>
-                  <div><strong className="text-slate-900 dark:text-white">D:</strong> Ombro ao Punho</div>
+                  <div>
+                    <strong className="text-slate-900 dark:text-white">A:</strong> Altura
+                  </div>
+                  <div>
+                    <strong className="text-slate-900 dark:text-white">B:</strong> Largura
+                  </div>
+                  <div>
+                    <strong className="text-slate-900 dark:text-white">C:</strong> Ombro a Ombro
+                  </div>
+                  <div>
+                    <strong className="text-slate-900 dark:text-white">D:</strong> Ombro ao Punho
+                  </div>
                 </div>
 
                 {(() => {
@@ -2076,16 +2197,23 @@ export const Shop: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
                           {availableSizes.map((sz) => {
-                            const dims = guideData[sz] || DEFAULT_SIZE_GUIDE[sz as SweatSize] || { chest: 0, length: 0, sleeve: 0, shoulder_to_wrist: 0 };
+                            const dims = guideData[sz] ||
+                              DEFAULT_SIZE_GUIDE[sz as SweatSize] || {
+                                chest: 0,
+                                length: 0,
+                                sleeve: 0,
+                                shoulder_to_wrist: 0,
+                              };
                             const isSelected = selectedSize === sz;
                             return (
                               <tr
                                 key={sz}
                                 onClick={() => setSelectedSize(sz)}
-                                className={`cursor-pointer transition-colors ${isSelected
-                                  ? 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-300 font-bold'
-                                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                                  }`}
+                                className={`cursor-pointer transition-colors ${
+                                  isSelected
+                                    ? 'bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-300 font-bold'
+                                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                                }`}
                               >
                                 <td className="py-2 px-3">
                                   <div className="flex items-center gap-1.5">
@@ -2104,8 +2232,17 @@ export const Shop: React.FC = () => {
                                 </td>
                                 <td className="py-2 px-3">{dims.chest} cm</td>
                                 <td className="py-2 px-3">{dims.length} cm</td>
-                                <td className="py-2 px-3">{dims.sleeve !== undefined && dims.sleeve !== null ? `${dims.sleeve} cm` : '—'}</td>
-                                <td className="py-2 px-3">{dims.shoulder_to_wrist !== undefined && dims.shoulder_to_wrist !== null ? `${dims.shoulder_to_wrist} cm` : '—'}</td>
+                                <td className="py-2 px-3">
+                                  {dims.sleeve !== undefined && dims.sleeve !== null
+                                    ? `${dims.sleeve} cm`
+                                    : '—'}
+                                </td>
+                                <td className="py-2 px-3">
+                                  {dims.shoulder_to_wrist !== undefined &&
+                                  dims.shoulder_to_wrist !== null
+                                    ? `${dims.shoulder_to_wrist} cm`
+                                    : '—'}
+                                </td>
                               </tr>
                             );
                           })}
@@ -2144,8 +2281,8 @@ export const Shop: React.FC = () => {
                     </div>
 
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-950 text-cyan-300 text-xs font-semibold mb-3 border border-cyan-800">
-                      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>À espera
-                      de autorização
+                      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>À
+                      espera de autorização
                     </div>
 
                     <h3 className="text-2xl font-bold text-white mb-2">
@@ -2181,7 +2318,8 @@ export const Shop: React.FC = () => {
                           <Shirt size={14} /> Modo de Testes / Sandbox
                         </div>
                         <p className="text-xs text-amber-200/80 mb-2">
-                          Em ambiente de testes (as notificações reais só ocorrem com chaves live), podes simular a aprovação instantânea:
+                          Em ambiente de testes (as notificações reais só ocorrem com chaves live),
+                          podes simular a aprovação instantânea:
                         </p>
                         <button
                           type="button"
@@ -2217,150 +2355,175 @@ export const Shop: React.FC = () => {
                   </div>
                 )}
 
-                {paymentStatus === 'paid' && (() => {
-                  const displayBuyerName = confirmedOrderDetails?.studentName || studentName || 'Colega';
-                  const displayBuyerEmail = confirmedOrderDetails?.studentEmail || studentEmail;
-                  const displayItemName = confirmedOrderDetails?.itemName || activeCampaign?.item_name || 'Sweat Oficial';
-                  const displaySize = confirmedOrderDetails?.size || selectedSize;
-                  const displayColor = confirmedOrderDetails?.color || (isClothing ? selectedColor : undefined);
-                  const displayDeliveryType = confirmedOrderDetails?.deliveryType || deliveryType;
-                  const displayAddress = confirmedOrderDetails?.shippingAddress || (deliveryType === 'shipping' ? shippingAddress : '');
-                  const displayPostal = confirmedOrderDetails?.shippingPostalCode || (deliveryType === 'shipping' ? shippingPostalCode : '');
-                  const displayCity = confirmedOrderDetails?.shippingCity || (deliveryType === 'shipping' ? `${shippingCounty}, ${shippingDistrict}` : '');
+                {paymentStatus === 'paid' &&
+                  (() => {
+                    const displayBuyerName =
+                      confirmedOrderDetails?.studentName || studentName || 'Colega';
+                    const displayBuyerEmail = confirmedOrderDetails?.studentEmail || studentEmail;
+                    const displayItemName =
+                      confirmedOrderDetails?.itemName ||
+                      activeCampaign?.item_name ||
+                      'Sweat Oficial';
+                    const displaySize = confirmedOrderDetails?.size || selectedSize;
+                    const displayColor =
+                      confirmedOrderDetails?.color || (isClothing ? selectedColor : undefined);
+                    const displayDeliveryType = confirmedOrderDetails?.deliveryType || deliveryType;
+                    const displayAddress =
+                      confirmedOrderDetails?.shippingAddress ||
+                      (deliveryType === 'shipping' ? shippingAddress : '');
+                    const displayPostal =
+                      confirmedOrderDetails?.shippingPostalCode ||
+                      (deliveryType === 'shipping' ? shippingPostalCode : '');
+                    const displayCity =
+                      confirmedOrderDetails?.shippingCity ||
+                      (deliveryType === 'shipping' ? `${shippingCounty}, ${shippingDistrict}` : '');
 
-                  return (
-                    <div>
-                      <div className="w-16 h-16 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto mb-5 text-emerald-400">
-                        <CheckCircle2 size={36} />
-                      </div>
-
-                      <h3 className="text-2xl font-bold text-white mb-2">
-                        Encomenda Confirmada com Sucesso!
-                      </h3>
-                      <p className="text-slate-300 text-sm mb-6 leading-relaxed">
-                        Muito obrigado, <strong className="text-white">{displayBuyerName}</strong>! O teu
-                        pagamento foi recebido e a tua peça <strong className="text-cyan-300">"{displayItemName}"</strong> ({displaySize}{displayColor ? ` · ${displayColor}` : ''}) já está reservada para
-                        produção.
-                      </p>
-
-                      <div className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-left mb-6 space-y-2">
-                        <div className="flex justify-between items-center text-xs text-slate-400">
-                          <span>Artigo Encomendado:</span>
-                          <span className="text-cyan-400 font-semibold">{displayItemName}</span>
+                    return (
+                      <div>
+                        <div className="w-16 h-16 bg-emerald-500/20 border-2 border-emerald-500 rounded-full flex items-center justify-center mx-auto mb-5 text-emerald-400">
+                          <CheckCircle2 size={36} />
                         </div>
-                        {confirmedOrderDetails?.bundle_selections && confirmedOrderDetails.bundle_selections.length > 0 ? (
-                          <div className="pt-1.5 border-t border-slate-800/80 space-y-1.5">
-                            <span className="text-[10px] uppercase font-bold text-cyan-400 block">
-                              Itens Escolhidos no Pack ({confirmedOrderDetails.bundle_selections.length}):
-                            </span>
-                            <div className="space-y-1 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
-                              {confirmedOrderDetails.bundle_selections.map((bs, i) => (
-                                <div key={i} className="flex justify-between items-center text-xs">
-                                  <span className="text-slate-300 font-medium">{bs.item_name}</span>
-                                  <span className="text-white font-semibold flex items-center gap-1.5">
-                                    <span className="px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 font-bold text-[10px]">
-                                      {bs.size}
+
+                        <h3 className="text-2xl font-bold text-white mb-2">
+                          Encomenda Confirmada com Sucesso!
+                        </h3>
+                        <p className="text-slate-300 text-sm mb-6 leading-relaxed">
+                          Muito obrigado, <strong className="text-white">{displayBuyerName}</strong>
+                          ! O teu pagamento foi recebido e a tua peça{' '}
+                          <strong className="text-cyan-300">"{displayItemName}"</strong> (
+                          {displaySize}
+                          {displayColor ? ` · ${displayColor}` : ''}) já está reservada para
+                          produção.
+                        </p>
+
+                        <div className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-left mb-6 space-y-2">
+                          <div className="flex justify-between items-center text-xs text-slate-400">
+                            <span>Artigo Encomendado:</span>
+                            <span className="text-cyan-400 font-semibold">{displayItemName}</span>
+                          </div>
+                          {confirmedOrderDetails?.bundle_selections &&
+                          confirmedOrderDetails.bundle_selections.length > 0 ? (
+                            <div className="pt-1.5 border-t border-slate-800/80 space-y-1.5">
+                              <span className="text-[10px] uppercase font-bold text-cyan-400 block">
+                                Itens Escolhidos no Pack (
+                                {confirmedOrderDetails.bundle_selections.length}):
+                              </span>
+                              <div className="space-y-1 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                                {confirmedOrderDetails.bundle_selections.map((bs, i) => (
+                                  <div
+                                    key={i}
+                                    className="flex justify-between items-center text-xs"
+                                  >
+                                    <span className="text-slate-300 font-medium">
+                                      {bs.item_name}
                                     </span>
-                                    {bs.color && (
-                                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-300">
-                                        <span
-                                          className="w-2 h-2 rounded-full border border-black/20 shrink-0"
-                                          style={{ backgroundColor: getColorHex(bs.color) }}
-                                        />
-                                        <span>{bs.color}</span>
+                                    <span className="text-white font-semibold flex items-center gap-1.5">
+                                      <span className="px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 font-bold text-[10px]">
+                                        {bs.size}
                                       </span>
-                                    )}
+                                      {bs.color && (
+                                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-300">
+                                          <span
+                                            className="w-2 h-2 rounded-full border border-black/20 shrink-0"
+                                            style={{ backgroundColor: getColorHex(bs.color) }}
+                                          />
+                                          <span>{bs.color}</span>
+                                        </span>
+                                      )}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-between items-center text-xs text-slate-400">
+                              <span>Tamanho / Cor:</span>
+                              <span className="text-white font-semibold flex items-center gap-1.5">
+                                <span>{displaySize}</span>
+                                {displayColor && (
+                                  <span className="inline-flex items-center gap-1 text-slate-300">
+                                    <span
+                                      className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20 shrink-0 inline-block"
+                                      style={{ backgroundColor: getColorHex(displayColor) }}
+                                    />
+                                    <span>{displayColor}</span>
                                   </span>
-                                </div>
-                              ))}
+                                )}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex justify-between items-center text-xs text-slate-400">
+                            <span>Nº de Encomenda:</span>
+                            <button
+                              type="button"
+                              onClick={copyOrderId}
+                              className="font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-semibold cursor-pointer"
+                            >
+                              {activeOrderId}
+                              {copiedOrderId ? <Check size={13} /> : <Copy size={13} />}
+                            </button>
+                          </div>
+                          <div className="flex justify-between items-center text-xs text-slate-400">
+                            <span>Email de Confirmação:</span>
+                            <span className="text-slate-200 font-medium">{displayBuyerEmail}</span>
+                          </div>
+                          <div className="flex justify-between items-start text-xs text-slate-400">
+                            <span>Modalidade de Entrega:</span>
+                            <div className="text-right">
+                              <span className="text-slate-200 font-semibold block">
+                                {displayDeliveryType === 'shipping'
+                                  ? 'Envio CTT Nacional'
+                                  : 'Levantamento no Gabinete NEEI'}
+                              </span>
+                              {displayDeliveryType === 'shipping' &&
+                                (displayAddress || displayCity) && (
+                                  <span className="text-[11px] text-slate-400 block mt-0.5 max-w-[240px] truncate">
+                                    {[displayAddress, displayPostal, displayCity]
+                                      .filter(Boolean)
+                                      .join(', ')}
+                                  </span>
+                                )}
                             </div>
                           </div>
-                        ) : (
-                          <div className="flex justify-between items-center text-xs text-slate-400">
-                            <span>Tamanho / Cor:</span>
-                            <span className="text-white font-semibold flex items-center gap-1.5">
-                              <span>{displaySize}</span>
-                              {displayColor && (
-                                <span className="inline-flex items-center gap-1 text-slate-300">
-                                  <span
-                                    className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20 shrink-0 inline-block"
-                                    style={{ backgroundColor: getColorHex(displayColor) }}
-                                  />
-                                  <span>{displayColor}</span>
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        )}
-                        <div className="flex justify-between items-center text-xs text-slate-400">
-                          <span>Nº de Encomenda:</span>
-                          <button
-                            type="button"
-                            onClick={copyOrderId}
-                            className="font-mono text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-semibold cursor-pointer"
-                          >
-                            {activeOrderId}
-                            {copiedOrderId ? <Check size={13} /> : <Copy size={13} />}
-                          </button>
                         </div>
-                        <div className="flex justify-between items-center text-xs text-slate-400">
-                          <span>Email de Confirmação:</span>
-                          <span className="text-slate-200 font-medium">{displayBuyerEmail}</span>
+
+                        <div className="p-3 bg-cyan-950/50 border border-cyan-800/60 rounded-xl text-left text-xs text-cyan-300 mb-6 flex items-start gap-2">
+                          <Info size={16} className="text-cyan-400 flex-shrink-0 mt-0.5" />
+                          <span>
+                            Enviámos um email com todos os detalhes e instruções para{' '}
+                            <strong>{displayBuyerEmail}</strong>. Assim que a sweat estiver pronta
+                            na fábrica, avisaremos por email!
+                          </span>
                         </div>
-                        <div className="flex justify-between items-start text-xs text-slate-400">
-                          <span>Modalidade de Entrega:</span>
-                          <div className="text-right">
-                            <span className="text-slate-200 font-semibold block">
-                              {displayDeliveryType === 'shipping'
-                                ? 'Envio CTT Nacional'
-                                : 'Levantamento no Gabinete NEEI'}
-                            </span>
-                            {displayDeliveryType === 'shipping' && (displayAddress || displayCity) && (
-                              <span className="text-[11px] text-slate-400 block mt-0.5 max-w-[240px] truncate">
-                                {[displayAddress, displayPostal, displayCity].filter(Boolean).join(', ')}
-                              </span>
-                            )}
-                          </div>
-                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTrackerInitialId(activeOrderId || '');
+                            setIsTrackerOpen(true);
+                            setPaymentStatus('idle');
+                            setIsCheckoutOpen(false);
+                          }}
+                          className="w-full py-2.5 px-4 mb-2.5 rounded-xl border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+                        >
+                          <PackageSearch size={16} />
+                          <span>Acompanhar Estado Desta Encomenda</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPaymentStatus('idle');
+                            setIsCheckoutOpen(false);
+                            setActiveOrderId(null);
+                          }}
+                          className="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-all shadow-md cursor-pointer"
+                        >
+                          Concluir e Voltar ao Merch
+                        </button>
                       </div>
-
-                      <div className="p-3 bg-cyan-950/50 border border-cyan-800/60 rounded-xl text-left text-xs text-cyan-300 mb-6 flex items-start gap-2">
-                        <Info size={16} className="text-cyan-400 flex-shrink-0 mt-0.5" />
-                        <span>
-                          Enviámos um email com todos os detalhes e instruções para{' '}
-                          <strong>{displayBuyerEmail}</strong>. Assim que a sweat estiver pronta na fábrica,
-                          avisaremos por email!
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTrackerInitialId(activeOrderId || '');
-                          setIsTrackerOpen(true);
-                          setPaymentStatus('idle');
-                          setIsCheckoutOpen(false);
-                        }}
-                        className="w-full py-2.5 px-4 mb-2.5 rounded-xl border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
-                      >
-                        <PackageSearch size={16} />
-                        <span>Acompanhar Estado Desta Encomenda</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPaymentStatus('idle');
-                          setIsCheckoutOpen(false);
-                          setActiveOrderId(null);
-                        }}
-                        className="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition-all shadow-md cursor-pointer"
-                      >
-                        Concluir e Voltar ao Merch
-                      </button>
-                    </div>
-                  );
-                })()}
+                    );
+                  })()}
 
                 {paymentStatus === 'expired' && (
                   <div>
@@ -2369,8 +2532,8 @@ export const Shop: React.FC = () => {
                     </div>
                     <h3 className="text-2xl font-bold text-white mb-2">Tempo Limite Expirado</h3>
                     <p className="text-slate-300 text-sm mb-6 leading-relaxed">
-                      O pedido de pagamento de 5 minutos expirou sem aprovação. Não te
-                      preocupes, podes tentar de novo!
+                      O pedido de pagamento de 5 minutos expirou sem aprovação. Não te preocupes,
+                      podes tentar de novo!
                     </p>
                     <button
                       type="button"

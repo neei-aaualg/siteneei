@@ -54,9 +54,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
 
     // O cabeçalho mantém a identidade visual e o título da merch
     expect(screen.getByRole('heading', { level: 1, name: /Merchandise/i })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Já realizaste uma encomenda anteriormente\?/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Já realizaste uma encomenda anteriormente\?/i)).toBeInTheDocument();
 
     // Existem os botões para Seguir Encomenda (no cabeçalho e no card central)
     const trackBtns = screen.getAllByRole('button', { name: /Seguir Encomenda/i });

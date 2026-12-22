@@ -52,8 +52,10 @@ export async function fetchAppConfig(): Promise<{ showCalendar: boolean; showChu
   // Fallback para variáveis de ambiente Vite
   const viteCalEnv = (import.meta as any).env?.VITE_SHOW_CALENDAR;
   const viteChurrEnv = (import.meta as any).env?.VITE_SHOW_CHURRASCO;
-  const showCalendar = viteCalEnv !== undefined ? viteCalEnv !== 'false' && viteCalEnv !== '0' : true;
-  const showChurrasco = viteChurrEnv !== undefined ? viteChurrEnv !== 'false' && viteChurrEnv !== '0' : true;
+  const showCalendar =
+    viteCalEnv !== undefined ? viteCalEnv !== 'false' && viteCalEnv !== '0' : true;
+  const showChurrasco =
+    viteChurrEnv !== undefined ? viteChurrEnv !== 'false' && viteChurrEnv !== '0' : true;
 
   return { showCalendar, showChurrasco };
 }

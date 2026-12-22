@@ -95,4 +95,3 @@ describe('Header', () => {
     expect(screen.queryByText('Ferramentas Digitais')).not.toBeInTheDocument();
   });
 });
-

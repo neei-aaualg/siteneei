@@ -325,12 +325,13 @@ export const Join: React.FC = () => {
                         placeholder="ex.: a74123 ou 74123"
                         value={studentNumber}
                         onChange={(e) => handleStudentNumberChange(e.target.value)}
-                        className={`w-full px-4 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 transition ${studentNumber && !isStudentNumberValid(studentNumber)
-                          ? 'border-amber-400 focus:ring-amber-400/20'
-                          : studentNumber && isStudentNumberValid(studentNumber)
-                            ? 'border-emerald-500 focus:ring-emerald-500/20'
-                            : 'border-gray-200 dark:border-slate-800 focus:ring-accent-200/30 dark:focus:ring-cyan-500/30'
-                          }`}
+                        className={`w-full px-4 py-2.5 rounded-xl border bg-gray-50 dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 transition ${
+                          studentNumber && !isStudentNumberValid(studentNumber)
+                            ? 'border-amber-400 focus:ring-amber-400/20'
+                            : studentNumber && isStudentNumberValid(studentNumber)
+                              ? 'border-emerald-500 focus:ring-emerald-500/20'
+                              : 'border-gray-200 dark:border-slate-800 focus:ring-accent-200/30 dark:focus:ring-cyan-500/30'
+                        }`}
                       />
                       {studentNumber && isStudentNumberValid(studentNumber) && (
                         <CheckCircle2
@@ -476,10 +477,11 @@ export const Join: React.FC = () => {
                         type="button"
                         key={area}
                         onClick={() => toggleArea(area)}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${isSelected
-                          ? 'bg-accent-200 text-white border-accent-200 dark:bg-cyan-600 dark:border-cyan-500 shadow-sm'
-                          : 'bg-gray-50 dark:bg-slate-900/80 border-gray-200 dark:border-slate-800 text-text-200 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-700'
-                          }`}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                          isSelected
+                            ? 'bg-accent-200 text-white border-accent-200 dark:bg-cyan-600 dark:border-cyan-500 shadow-sm'
+                            : 'bg-gray-50 dark:bg-slate-900/80 border-gray-200 dark:border-slate-800 text-text-200 dark:text-slate-300 hover:border-gray-300 dark:hover:border-slate-700'
+                        }`}
                       >
                         {area}
                       </button>

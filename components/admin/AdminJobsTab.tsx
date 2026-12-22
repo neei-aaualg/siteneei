@@ -102,9 +102,7 @@ export const AdminJobsTab: React.FC<AdminJobsTabProps> = ({
             <span className="text-xs font-semibold text-text-200 dark:text-slate-400 uppercase tracking-wider">
               Pendentes de Revisão
             </span>
-            <div className="text-3xl font-extrabold text-amber-500 mt-1">
-              {pendingJobCount}
-            </div>
+            <div className="text-3xl font-extrabold text-amber-500 mt-1">{pendingJobCount}</div>
           </div>
           <div className="w-12 h-12 rounded-xl bg-amber-100/70 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <Clock size={24} />
@@ -156,10 +154,7 @@ export const AdminJobsTab: React.FC<AdminJobsTabProps> = ({
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 sm:w-64">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               value={jobSearch}

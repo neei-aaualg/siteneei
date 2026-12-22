@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { ShoppingBag, MapPin, Truck, FileSpreadsheet, Download, Layers, Shirt, TrendingUp, ArrowRight } from 'lucide-react';
+import {
+  ShoppingBag,
+  MapPin,
+  Truck,
+  FileSpreadsheet,
+  Download,
+  Layers,
+  Shirt,
+  TrendingUp,
+  ArrowRight,
+} from 'lucide-react';
 import { ShopSummaryStats, SweatSize, getColorHex } from '../../../types/shop';
 
 interface ShopStatsCardsProps {
@@ -142,7 +152,9 @@ export const ShopStatsCards: React.FC<ShopStatsCardsProps> = ({
           <div className="flex items-center gap-4 sm:gap-6 self-start md:self-auto">
             {stats.profitSummary.totalProfitMin === stats.profitSummary.totalProfitMax ? (
               <div>
-                <span className="text-[10px] uppercase font-medium text-slate-400 block">Lucro Previsto</span>
+                <span className="text-[10px] uppercase font-medium text-slate-400 block">
+                  Lucro Previsto
+                </span>
                 <span className="text-xl sm:text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
                   {stats.profitSummary.totalProfitAvg.toFixed(2)}€
                 </span>
@@ -150,21 +162,27 @@ export const ShopStatsCards: React.FC<ShopStatsCardsProps> = ({
             ) : (
               <>
                 <div className="text-center">
-                  <span className="text-[10px] uppercase font-medium text-slate-400 block">Mínimo</span>
+                  <span className="text-[10px] uppercase font-medium text-slate-400 block">
+                    Mínimo
+                  </span>
                   <span className="text-base sm:text-lg font-bold font-mono text-slate-700 dark:text-slate-300">
                     {stats.profitSummary.totalProfitMin.toFixed(2)}€
                   </span>
                 </div>
                 <div className="h-7 w-px bg-slate-200 dark:bg-slate-800" />
                 <div className="text-center">
-                  <span className="text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400 block">Médio</span>
+                  <span className="text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400 block">
+                    Médio
+                  </span>
                   <span className="text-lg sm:text-xl font-bold font-mono text-cyan-600 dark:text-cyan-400">
                     {stats.profitSummary.totalProfitAvg.toFixed(2)}€
                   </span>
                 </div>
                 <div className="h-7 w-px bg-slate-200 dark:bg-slate-800" />
                 <div className="text-center">
-                  <span className="text-[10px] uppercase font-medium text-slate-400 block">Máximo</span>
+                  <span className="text-[10px] uppercase font-medium text-slate-400 block">
+                    Máximo
+                  </span>
                   <span className="text-base sm:text-lg font-bold font-mono text-slate-700 dark:text-slate-300">
                     {stats.profitSummary.totalProfitMax.toFixed(2)}€
                   </span>
@@ -283,26 +301,28 @@ export const ShopStatsCards: React.FC<ShopStatsCardsProps> = ({
           </div>
 
           {/* Cores do Produto Selecionado (se aplicável) */}
-          {activeProduct && activeProduct.colorCounts && Object.keys(activeProduct.colorCounts).length > 0 && (
-            <div className="pt-2 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">
-                Cores encomendadas:
-              </span>
-              {Object.entries(activeProduct.colorCounts).map(([colorName, colorCount]) => (
-                <span
-                  key={colorName}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border border-black/20"
-                    style={{ backgroundColor: getColorHex(colorName) }}
-                  />
-                  <span>{colorName}:</span>
-                  <strong className="text-cyan-600 dark:text-cyan-400">{colorCount} un.</strong>
+          {activeProduct &&
+            activeProduct.colorCounts &&
+            Object.keys(activeProduct.colorCounts).length > 0 && (
+              <div className="pt-2 flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">
+                  Cores encomendadas:
                 </span>
-              ))}
-            </div>
-          )}
+                {Object.entries(activeProduct.colorCounts).map(([colorName, colorCount]) => (
+                  <span
+                    key={colorName}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-black/20"
+                      style={{ backgroundColor: getColorHex(colorName) }}
+                    />
+                    <span>{colorName}:</span>
+                    <strong className="text-cyan-600 dark:text-cyan-400">{colorCount} un.</strong>
+                  </span>
+                ))}
+              </div>
+            )}
 
           {/* Resumo Comparativo por Produto e Tamanho (Tabela Geral de Confeção) */}
           {stats?.byProduct && stats.byProduct.length > 0 && (
@@ -336,9 +356,7 @@ export const ShopStatsCards: React.FC<ShopStatsCardsProps> = ({
                       return (
                         <tr
                           key={p.itemName}
-                          onClick={() =>
-                            setSelectedProduct(isSelected ? 'all' : p.itemName)
-                          }
+                          onClick={() => setSelectedProduct(isSelected ? 'all' : p.itemName)}
                           className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors ${
                             isSelected ? 'bg-cyan-500/10 dark:bg-cyan-950/30 font-semibold' : ''
                           }`}
@@ -349,7 +367,9 @@ export const ShopStatsCards: React.FC<ShopStatsCardsProps> = ({
                                 isSelected ? 'bg-cyan-500 ring-2 ring-cyan-500/30' : 'bg-slate-400'
                               }`}
                             />
-                            <span className="truncate max-w-[240px] sm:max-w-none">{p.itemName}</span>
+                            <span className="truncate max-w-[240px] sm:max-w-none">
+                              {p.itemName}
+                            </span>
                           </td>
                           {STANDARD_SIZES.map((sz) => {
                             const count = p.sizeCounts?.[sz] || 0;

@@ -42,7 +42,10 @@ describe('activitiesService', () => {
 
   describe('fetchAppConfig', () => {
     it('usa o valor do servidor', async () => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ showCalendar: false, showChurrasco: true })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(jsonResponse({ showCalendar: false, showChurrasco: true }))
+      );
       await expect(fetchAppConfig()).resolves.toEqual({ showCalendar: false, showChurrasco: true });
     });
 

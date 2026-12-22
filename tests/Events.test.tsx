@@ -222,4 +222,3 @@ describe('Events', () => {
     expect(porDefinirBadges.length).toBeGreaterThan(0);
   });
 });
-

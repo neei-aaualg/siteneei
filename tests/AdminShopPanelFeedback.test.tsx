@@ -42,7 +42,9 @@ describe('AdminShopPanel - showFeedback optional handling', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    (shopService.fetchAdminShopOrders as ReturnType<typeof vi.fn>).mockResolvedValue({ orders: [] });
+    (shopService.fetchAdminShopOrders as ReturnType<typeof vi.fn>).mockResolvedValue({
+      orders: [],
+    });
     (shopService.fetchAdminShopStats as ReturnType<typeof vi.fn>).mockResolvedValue({
       totalOrders: 0,
       totalRevenue: 0,
@@ -66,7 +68,9 @@ describe('AdminShopPanel - showFeedback optional handling', () => {
     render(<AdminShopPanel token="test-token" />);
 
     // Alterna para o separador de produtos
-    const productsTabBtn = await screen.findByRole('button', { name: /Gerir Produtos no Catálogo/i });
+    const productsTabBtn = await screen.findByRole('button', {
+      name: /Gerir Produtos no Catálogo/i,
+    });
     await user.click(productsTabBtn);
 
     // Clica no botão Editar
@@ -101,7 +105,9 @@ describe('AdminShopPanel - showFeedback optional handling', () => {
     render(<AdminShopPanel token="test-token" showFeedback={showFeedbackMock} />);
 
     // Alterna para produtos
-    const productsTabBtn = await screen.findByRole('button', { name: /Gerir Produtos no Catálogo/i });
+    const productsTabBtn = await screen.findByRole('button', {
+      name: /Gerir Produtos no Catálogo/i,
+    });
     await user.click(productsTabBtn);
 
     // Clica em Editar
