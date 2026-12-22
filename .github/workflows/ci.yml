@@ -1,0 +1,202 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Permissões mínimas por omissão; cada job pede apenas o que precisa.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+  # O lockfile é gerido com npm 11 (npm 9/10 removem os campos "libc").
+  NPM_VERSION: '11'
+
+jobs:
+  quality:
+    name: Lint, formatação e tipos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+
+  backend:
+    name: Testes backend (cobertura 100%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      # Os limiares de 100% estão em vitest.config.ts: o job falha se a cobertura baixar.
+      - run: npm run test:coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-backend
+          path: coverage/
+          retention-days: 7
+
+  frontend:
+    name: Testes frontend e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run test:frontend
+      - run: npm run build
+
+  audit:
+    name: Auditoria de dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      # Dependências de produção: falha em vulnerabilidades altas ou críticas.
+      - run: npm audit --omit=dev --audit-level=high
+      # Todas as dependências (incluindo desenvolvimento): falha em vulnerabilidades críticas.
+      - run: npm audit --audit-level=critical
+      # Cada entrada do lockfile tem de ser o tarball exato do pacote no registo oficial (sha512).
+      - name: Verificar origens do lockfile
+        run: node .github/scripts/verify-lockfile.mjs
+      # Assinaturas do registo das dependências de produção (as que vão para a imagem Docker).
+      # As de desenvolvimento ficam de fora porque o registo devolve 404 para atestações
+      # anunciadas de alguns pacotes (ex.: whatwg-url@17.1.1, via jsdom), o que aborta o comando.
+      - run: npm ci --ignore-scripts --omit=dev && npm audit signatures --omit=dev
+
+  # Revisão própria (o dependency graph do GitHub está desativado neste repositório):
+  # compara o lockfile do PR com o da base, exige licenças aprovadas e bloqueia scripts
+  # de instalação não autorizados em pacotes novos ou atualizados.
+  dependency-review:
+    name: Revisão de dependências
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # O script usa o `pacote` incluído no npm global para extrair os pacotes como o npm.
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - name: Comparar dependências com a branch base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:package-lock.json" > "$RUNNER_TEMP/base-lock.json"
+          node .github/scripts/dependency-review.mjs "$RUNNER_TEMP/base-lock.json"
+
+  secrets:
+    name: Deteção de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Imagem oficial (a gitleaks-action exige licença para organizações).
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact --verbose --exit-code 1 .
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
+        with:
+          scandir: ./scripts
+          severity: warning
+
+  docker:
+    name: Build da imagem Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: neei-web-portal:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Teste de fumo: o servidor arranca e responde dentro do contentor.
+      - name: Smoke test
+        run: |
+          docker run -d --name neei -p 3000:3000 \
+            -e ADMIN_PASSWORD=ci-admin-password neei-web-portal:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health >/dev/null; then
+              echo "Servidor a responder"; exit 0
+            fi
+            sleep 1
+          done
+          docker logs neei
+          exit 1
+
+  commitlint:
+    name: Conventional Commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed # v6.2.1
+        with:
+          configFile: commitlint.config.mjs

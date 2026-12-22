@@ -140,7 +140,8 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Regista manualmente encomendas efetuadas em numerário, gabinete ou atribuídas internamente.
+                Regista manualmente encomendas efetuadas em numerário, gabinete ou atribuídas
+                internamente.
               </p>
             </div>
           </div>
@@ -271,7 +272,8 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                     <option value="">(Personalizado / Sem catálogo associado)</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.item_name} ({p.item_price.toFixed(2)}€) {!p.is_active ? '— [Inativo]' : ''}
+                        {p.item_name} ({p.item_price.toFixed(2)}€){' '}
+                        {!p.is_active ? '— [Inativo]' : ''}
                       </option>
                     ))}
                   </select>
@@ -293,7 +295,8 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
                 />
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Este nome fica registado para a fábrica e histórico mesmo se o produto for alterado depois.
+                  Este nome fica registado para a fábrica e histórico mesmo se o produto for
+                  alterado depois.
                 </p>
               </div>
 
@@ -307,7 +310,9 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                       </div>
                       <div>
                         <h5 className="text-xs font-bold text-cyan-950 dark:text-cyan-100 flex items-center gap-1.5">
-                          <span>Artigos Incluídos no Pack ({bundleResolvedItems.length} peças)</span>
+                          <span>
+                            Artigos Incluídos no Pack ({bundleResolvedItems.length} peças)
+                          </span>
                           <span className="px-1.5 py-0.2 rounded-full text-[9px] font-black uppercase tracking-wider bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30">
                             Pack
                           </span>
@@ -321,13 +326,12 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
 
                   <div className="space-y-3">
                     {bundleResolvedItems.map((item, idx) => {
-                      const curSel =
-                        (manualForm.bundle_selections || []).find(
-                          (b: BundleItemSelection) => b.campaign_id === item.campaign_id
-                        ) || {
-                          size: item.sizes_available[0] || 'M',
-                          color: item.colors_available[0] || 'Preto',
-                        };
+                      const curSel = (manualForm.bundle_selections || []).find(
+                        (b: BundleItemSelection) => b.campaign_id === item.campaign_id
+                      ) || {
+                        size: item.sizes_available[0] || 'M',
+                        color: item.colors_available[0] || 'Preto',
+                      };
 
                       return (
                         <div
@@ -362,7 +366,10 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                           {/* Seleção de Tamanho para este item */}
                           <div>
                             <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                              Tamanho: <strong className="text-cyan-600 dark:text-cyan-400">{curSel.size}</strong>
+                              Tamanho:{' '}
+                              <strong className="text-cyan-600 dark:text-cyan-400">
+                                {curSel.size}
+                              </strong>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                               {sortSweatSizes(item.sizes_available).map((sz) => {
@@ -374,9 +381,13 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                                     onClick={() => {
                                       setManualForm((prev: any) => {
                                         const current = prev.bundle_selections || [];
-                                        const updated = current.some((b: any) => b.campaign_id === item.campaign_id)
+                                        const updated = current.some(
+                                          (b: any) => b.campaign_id === item.campaign_id
+                                        )
                                           ? current.map((b: any) =>
-                                              b.campaign_id === item.campaign_id ? { ...b, size: sz } : b
+                                              b.campaign_id === item.campaign_id
+                                                ? { ...b, size: sz }
+                                                : b
                                             )
                                           : [
                                               ...current,
@@ -406,7 +417,10 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                           {/* Seleção de Cor para este item */}
                           <div>
                             <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                              Cor: <strong className="text-cyan-600 dark:text-cyan-400">{curSel.color}</strong>
+                              Cor:{' '}
+                              <strong className="text-cyan-600 dark:text-cyan-400">
+                                {curSel.color}
+                              </strong>
                             </div>
                             <input
                               type="text"
@@ -415,9 +429,13 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                                 const newColor = e.target.value;
                                 setManualForm((prev: any) => {
                                   const current = prev.bundle_selections || [];
-                                  const updated = current.some((b: any) => b.campaign_id === item.campaign_id)
+                                  const updated = current.some(
+                                    (b: any) => b.campaign_id === item.campaign_id
+                                  )
                                     ? current.map((b: any) =>
-                                        b.campaign_id === item.campaign_id ? { ...b, color: newColor } : b
+                                        b.campaign_id === item.campaign_id
+                                          ? { ...b, color: newColor }
+                                          : b
                                       )
                                     : [
                                         ...current,
@@ -443,9 +461,13 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                                     onClick={() => {
                                       setManualForm((prev: any) => {
                                         const current = prev.bundle_selections || [];
-                                        const updated = current.some((b: any) => b.campaign_id === item.campaign_id)
+                                        const updated = current.some(
+                                          (b: any) => b.campaign_id === item.campaign_id
+                                        )
                                           ? current.map((b: any) =>
-                                              b.campaign_id === item.campaign_id ? { ...b, color: c } : b
+                                              b.campaign_id === item.campaign_id
+                                                ? { ...b, color: c }
+                                                : b
                                             )
                                           : [
                                               ...current,
@@ -470,7 +492,9 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                                       style={{ backgroundColor: getColorHex(c) }}
                                     />
                                     <span>{c}</span>
-                                    {curSel.color === c && <Check size={10} className="text-cyan-500" />}
+                                    {curSel.color === c && (
+                                      <Check size={10} className="text-cyan-500" />
+                                    )}
                                   </button>
                                 ))}
                               </div>
@@ -520,7 +544,11 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                     />
                     {/* Atalhos de cores do artigo selecionado */}
                     {(() => {
-                      if (!selectedProd?.colors_available || selectedProd.colors_available.length === 0) return null;
+                      if (
+                        !selectedProd?.colors_available ||
+                        selectedProd.colors_available.length === 0
+                      )
+                        return null;
                       return (
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {selectedProd.colors_available.map((c) => (
@@ -559,7 +587,10 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                   min="0"
                   value={manualForm.item_price}
                   onChange={(e) =>
-                    setManualForm((prev: any) => ({ ...prev, item_price: parseFloat(e.target.value) || 0 }))
+                    setManualForm((prev: any) => ({
+                      ...prev,
+                      item_price: parseFloat(e.target.value) || 0,
+                    }))
                   }
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
                 />
@@ -576,7 +607,9 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setManualForm((prev: any) => ({ ...prev, delivery_type: 'pickup' }))}
+                  onClick={() =>
+                    setManualForm((prev: any) => ({ ...prev, delivery_type: 'pickup' }))
+                  }
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     manualForm.delivery_type === 'pickup'
                       ? 'bg-cyan-50/50 dark:bg-cyan-950/40 border-cyan-500 ring-1 ring-cyan-500/50'
@@ -598,7 +631,9 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => setManualForm((prev: any) => ({ ...prev, delivery_type: 'shipping' }))}
+                  onClick={() =>
+                    setManualForm((prev: any) => ({ ...prev, delivery_type: 'shipping' }))
+                  }
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     manualForm.delivery_type === 'shipping'
                       ? 'bg-cyan-50/50 dark:bg-cyan-950/40 border-cyan-500 ring-1 ring-cyan-500/50'
@@ -630,7 +665,10 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                       required
                       value={manualForm.shipping_address}
                       onChange={(e) =>
-                        setManualForm((prev: any) => ({ ...prev, shipping_address: e.target.value }))
+                        setManualForm((prev: any) => ({
+                          ...prev,
+                          shipping_address: e.target.value,
+                        }))
                       }
                       placeholder="Rua, Número de Polícia, Andar/Porta"
                       className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500"
@@ -675,7 +713,10 @@ export const ShopManualOrderModal: React.FC<ShopManualOrderModalProps> = ({
                       <select
                         value={manualForm.shipping_county}
                         onChange={(e) =>
-                          setManualForm((prev: any) => ({ ...prev, shipping_county: e.target.value }))
+                          setManualForm((prev: any) => ({
+                            ...prev,
+                            shipping_county: e.target.value,
+                          }))
                         }
                         className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:border-cyan-500 cursor-pointer"
                       >

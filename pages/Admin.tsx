@@ -1,12 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  AdminActivityWithRegistrations,
-  ActivityStatus,
-} from '../types/activities';
-import {
-  CollaboratorApplication,
-  CollaboratorStatus,
-} from '../types/collaborators';
+import { AdminActivityWithRegistrations, ActivityStatus } from '../types/activities';
+import { CollaboratorApplication, CollaboratorStatus } from '../types/collaborators';
 import { JobOffer, JobStatus } from '../types/jobs';
 import {
   adminLogin,
@@ -437,7 +431,10 @@ export const Admin: React.FC = () => {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `candidaturas_colaboradores_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute(
+      'download',
+      `candidaturas_colaboradores_${new Date().toISOString().split('T')[0]}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -511,13 +508,7 @@ export const Admin: React.FC = () => {
 
   // Se não estiver autenticado, exibe o Login modular
   if (!token) {
-    return (
-      <AdminLogin
-        onLogin={handleLogin}
-        loggingIn={loggingIn}
-        loginError={loginError}
-      />
-    );
+    return <AdminLogin onLogin={handleLogin} loggingIn={loggingIn} loginError={loginError} />;
   }
 
   const ongoingCount = activities.filter((a) => a.status === 'ongoing').length;

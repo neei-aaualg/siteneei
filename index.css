@@ -3,7 +3,6 @@
 
 /* Print Optimization */
 @media print {
-
   header,
   footer,
   .print\:hidden {
@@ -170,7 +169,6 @@ html.theme-transition *::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .page-transition,
   .animate-route-progress {
     animation: none !important;

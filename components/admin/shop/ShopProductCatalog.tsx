@@ -44,7 +44,8 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             Adiciona, edita preços, características/features, prioridade e visibilidade dos artigos.
             <span className="block mt-0.5 text-cyan-600 dark:text-cyan-400 font-semibold">
-              Prioridade na Loja: produtos com número 1 aparecem no topo da loja, seguidos de 2, 3, etc.
+              Prioridade na Loja: produtos com número 1 aparecem no topo da loja, seguidos de 2, 3,
+              etc.
             </span>
           </p>
         </div>
@@ -63,8 +64,12 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
       {products.length === 0 ? (
         <div className="p-12 text-center bg-white dark:bg-[#0c1724] rounded-2xl border border-dashed border-gray-200 dark:border-slate-800">
           <Package size={36} className="text-slate-400 mx-auto mb-2 opacity-60" />
-          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">Nenhum produto registado</p>
-          <p className="text-xs text-slate-500 mt-1">Clica no botão "Novo Produto" para adicionar um artigo à loja.</p>
+          <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
+            Nenhum produto registado
+          </p>
+          <p className="text-xs text-slate-500 mt-1">
+            Clica no botão "Novo Produto" para adicionar um artigo à loja.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -103,7 +108,9 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                       <span>
                         {prod.display_order && prod.display_order > 0
                           ? `#${prod.display_order} na Loja`
-                          : (prod.priority && prod.priority > 0 ? `#${prod.priority} na Loja` : 'Padrão')}
+                          : prod.priority && prod.priority > 0
+                            ? `#${prod.priority} na Loja`
+                            : 'Padrão'}
                       </span>
                     </span>
                   </div>
@@ -130,7 +137,9 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                     <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 block mb-0.5">
                       {prod.category || 'Vestuário'}
                     </span>
-                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">{prod.title}</h4>
+                    <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                      {prod.title}
+                    </h4>
                     {prod.description && (
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                         {prod.description}
@@ -168,7 +177,10 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                       </span>
                       <ul className="space-y-1">
                         {prod.features.slice(0, 4).map((f, i) => (
-                          <li key={i} className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                          <li
+                            key={i}
+                            className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5"
+                          >
                             <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
                             <span className="line-clamp-1">{f}</span>
                           </li>
@@ -197,13 +209,18 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                       <div className="space-y-1">
                         {prod.bundle_items && prod.bundle_items.length > 0 ? (
                           prod.bundle_items.map((bi, i) => (
-                            <div key={i} className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                            <div
+                              key={i}
+                              className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                            >
                               <span className="w-1.5 h-1.5 rounded-full bg-cyan-500 shrink-0" />
                               <span className="line-clamp-1">{bi.item_name || 'Artigo'}</span>
                             </div>
                           ))
                         ) : (
-                          <span className="text-[11px] text-slate-400">Sem artigos configurados</span>
+                          <span className="text-[11px] text-slate-400">
+                            Sem artigos configurados
+                          </span>
                         )}
                       </div>
                       <span className="text-[10px] text-slate-500 dark:text-slate-400 block pt-0.5 italic">
@@ -266,7 +283,12 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => onUpdatePriority?.(prod, Math.max(1, ((prod.display_order ?? prod.priority ?? 0) || 1) - 1))}
+                    onClick={() =>
+                      onUpdatePriority?.(
+                        prod,
+                        Math.max(1, ((prod.display_order ?? prod.priority ?? 0) || 1) - 1)
+                      )
+                    }
                     className="p-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500 hover:text-white transition-colors cursor-pointer"
                     title="Aumentar prioridade (mover para mais perto do topo)"
                   >
@@ -282,7 +304,12 @@ export const ShopProductCatalog: React.FC<ShopProductCatalogProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => onUpdatePriority?.(prod, ((prod.display_order ?? prod.priority ?? 0) || 0) + 1)}
+                    onClick={() =>
+                      onUpdatePriority?.(
+                        prod,
+                        ((prod.display_order ?? prod.priority ?? 0) || 0) + 1
+                      )
+                    }
                     className="p-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500 hover:text-white transition-colors cursor-pointer"
                     title="Diminuir prioridade"
                   >

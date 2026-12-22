@@ -342,3 +342,180 @@ describe('server/api - sendJson', () => {
     expect(headers.get('content-type')).toContain('application/json');
   });
 });
+
+describe('server/api - leitura de corpos', () => {
+  it('readRawBody usa req.rawBody quando já existe', async () => {
+    await expect(api.readRawBody({ rawBody: 'pronto' })).resolves.toBe('pronto');
+  });
+
+  it('readRawBody devolve string vazia para objetos que não são streams', async () => {
+    await expect(api.readRawBody({})).resolves.toBe('');
+  });
+
+  it('readRawBody concatena os chunks do stream', async () => {
+    const req = new PassThrough();
+    req.write('ab');
+    req.end('cd');
+    await expect(api.readRawBody(req)).resolves.toBe('abcd');
+  });
+
+  it('readRawBody rejeita corpos acima de 2 MB com 413', async () => {
+    const req = new PassThrough();
+    const promise = api.readRawBody(req);
+    req.write('x'.repeat(2e6 + 1));
+    await expect(promise).rejects.toMatchObject({ statusCode: 413 });
+  });
+
+  it('readRawBody propaga erros do stream', async () => {
+    const req = new PassThrough();
+    const promise = api.readRawBody(req);
+    req.emit('error', new Error('socket'));
+    await expect(promise).rejects.toThrow('socket');
+  });
+
+  it('readJsonBody usa req.body quando já foi interpretado', async () => {
+    await expect(api.readJsonBody({ body: { a: 1 } })).resolves.toEqual({ a: 1 });
+  });
+
+  it('readJsonBody devolve objeto vazio para objetos que não são streams', async () => {
+    await expect(api.readJsonBody({ body: 'texto' })).resolves.toEqual({});
+  });
+
+  it('readJsonBody rejeita corpos acima de 1 MB com 413', async () => {
+    const req = new PassThrough();
+    const promise = api.readJsonBody(req);
+    req.write('x'.repeat(1e6 + 1));
+    await expect(promise).rejects.toMatchObject({ statusCode: 413 });
+  });
+
+  it('readJsonBody propaga erros do stream', async () => {
+    const req = new PassThrough();
+    const promise = api.readJsonBody(req);
+    req.emit('error', new Error('reset'));
+    await expect(promise).rejects.toThrow('reset');
+  });
+});
+
+describe('server/api - configuração do calendário', () => {
+  it('usa VITE_SHOW_CALENDAR quando SHOW_CALENDAR não está definido', async () => {
+    process.env.VITE_SHOW_CALENDAR = '0';
+    const config = await getJson('/api/config');
+    expect(config.body.showCalendar).toBe(false);
+    const list = await getJson('/api/activities');
+    expect(list.body).toEqual([]);
+  });
+
+  it('devolve a chave publicável da Stripe quando configurada', async () => {
+    process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
+    const config = await getJson('/api/config');
+    expect(config.body.stripePublishableKey).toBe('pk_test_123');
+    delete process.env.STRIPE_PUBLISHABLE_KEY;
+  });
+});
+
+describe('server/api - rotas de administração', () => {
+  async function login() {
+    const res = await post('/api/admin/login', { password: 'senha-teste' });
+    return (await res.json()).token;
+  }
+
+  async function del(target, token) {
+    const res = await fetch(base + target, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return { status: res.status, body: await res.json() };
+  }
+
+  it('lista atividades com inscritos, altera estado e elimina', async () => {
+    const token = await login();
+    const list = await getJson('/api/admin/activities', token);
+    expect(list.status).toBe(200);
+    expect(list.body.some((a) => a.id === 'act-workshop-intro-prog-1')).toBe(true);
+
+    const statusRes = await post(
+      '/api/admin/activities/status',
+      { activityId: 'act-workshop-intro-prog-1', status: 'completed' },
+      token
+    );
+    expect((await statusRes.json()).success).toBe(true);
+
+    const removed = await del('/api/admin/activities/act-workshop-intro-prog-1', token);
+    expect(removed.body).toEqual({ success: true, id: 'act-workshop-intro-prog-1' });
+  });
+
+  it('atualiza e elimina candidaturas a colaborador', async () => {
+    const token = await login();
+    const applyRes = await post('/api/collaborators/apply', {
+      name: 'Rita Sousa',
+      student_number: 'a12345',
+      email: 'rita@ualg.pt',
+      phone: '912345678',
+      academic_year: '1º Ano',
+      course: 'LEI',
+      areas_of_interest: ['Eventos'],
+      motivation: 'Quero muito ajudar o núcleo nas atividades.',
+    });
+    expect(applyRes.status).toBe(201);
+    const { application } = await applyRes.json();
+
+    const upd = await post(
+      '/api/admin/collaborators/status',
+      { id: application.id, status: 'contacted', notes: 'Ligar sexta' },
+      token
+    );
+    expect((await upd.json()).success).toBe(true);
+
+    const removed = await del(`/api/admin/collaborators/${application.id}`, token);
+    expect(removed.body.success).toBe(true);
+  });
+
+  it('lista, atualiza e elimina ofertas de emprego', async () => {
+    const token = await login();
+    const submit = await post('/api/jobs/submit', {
+      company: 'Empresa X',
+      title: 'Estágio Backend',
+      type: 'Estágio',
+      location: 'Faro',
+      email: 'rh@empresa.pt',
+      phone: '289000000',
+      description: 'Estágio em desenvolvimento backend com Node.js.',
+    });
+    expect(submit.status).toBe(201);
+    const { job } = await submit.json();
+
+    const all = await getJson('/api/admin/jobs', token);
+    expect(all.body.some((j) => j.id === job.id)).toBe(true);
+
+    const upd = await post(
+      '/api/admin/jobs/status',
+      { id: job.id, status: 'published', notes: 'ok' },
+      token
+    );
+    expect((await upd.json()).success).toBe(true);
+
+    const removed = await del(`/api/admin/jobs/${job.id}`, token);
+    expect(removed.body.success).toBe(true);
+  });
+
+  it('devolve false (404 no servidor) para rotas admin desconhecidas', async () => {
+    const token = await login();
+    const res = await getJson('/api/admin/desconhecida', token);
+    expect(res.status).toBe(404);
+  });
+
+  it('devolve 500 com mensagem genérica quando o erro não tem detalhes', async () => {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    const brokenReq = {
+      method: 'POST',
+      headers: {},
+      on: () => {
+        throw new Error('');
+      },
+    };
+    const handled = await api.handleActivitiesApi(brokenReq, res, '/api/jobs/submit');
+    expect(handled).toBe(true);
+    expect(res.writeHead).toHaveBeenCalledWith(500, expect.any(Object));
+    expect(JSON.parse(res.end.mock.calls[0][0]).error).toBe('Erro interno no servidor');
+  });
+});

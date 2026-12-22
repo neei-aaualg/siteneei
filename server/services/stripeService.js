@@ -97,14 +97,16 @@ export function getStripeClient() {
   return stripeClient;
 }
 
+// Escapa um valor para a Search Query Language da Stripe (barras e aspas simples)
+function escapeSearchValue(value) {
+  return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 /**
  * Procura um cliente existente no Stripe por email com search (M7)
  * NÃO altera nome/telefone de clientes existentes a partir de pedidos não autenticados
  */
-export async function getOrCreateStripeCustomer(
-  stripe,
-  { email, name, phoneNumber, orderId }
-) {
+export async function getOrCreateStripeCustomer(stripe, { email, name, phoneNumber, orderId }) {
   if (!stripe) return null;
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanName = (name || '').trim();
@@ -123,14 +125,17 @@ export async function getOrCreateStripeCustomer(
       if (typeof stripe.customers.search === 'function') {
         try {
           const search = await stripe.customers.search({
-            query: `email:'${cleanEmail}'`,
+            query: `email:'${escapeSearchValue(cleanEmail)}'`,
             limit: 1,
           });
           if (search.data && search.data.length > 0) {
             existingCustomer = search.data[0];
           }
         } catch (searchErr) {
-          console.warn('[STRIPE] Falha no search de clientes, usando fallback list:', searchErr.message);
+          console.warn(
+            '[STRIPE] Falha no search de clientes, usando fallback list:',
+            searchErr.message
+          );
         }
       }
 
@@ -191,7 +196,9 @@ export async function createStripeMbWayPaymentIntent({
   if (isStripeSandbox()) {
     console.log('---------------------------------------------------------');
     console.log(`[STRIPE SANDBOX] Pedido iniciado para ${orderId}`);
-    console.log(`Telemóvel: ${cleanMobile} | Valor: ${formattedAmount}€ (${amountInCents} cêntimos)`);
+    console.log(
+      `Telemóvel: ${cleanMobile} | Valor: ${formattedAmount}€ (${amountInCents} cêntimos)`
+    );
     console.log(`Mensagem app: ${description || 'NEEI - Sweat Curso'}`);
     console.log('Modo Sandbox: Notificação simulada enviada para o telemóvel.');
     console.log('---------------------------------------------------------');
@@ -375,11 +382,7 @@ export async function createStripePaymentIntentAutomatic({
             metadata.shipping_address ||
             'Recolha Campus de Gambelas'
           ).trim(),
-          postal_code: (
-            shippingPostalCode ||
-            metadata.shipping_postal_code ||
-            '8005-139'
-          ).trim(),
+          postal_code: (shippingPostalCode || metadata.shipping_postal_code || '8005-139').trim(),
           city: (shippingCity || metadata.shipping_city || 'Faro').trim(),
           country: 'PT',
         },

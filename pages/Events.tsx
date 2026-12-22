@@ -422,10 +422,11 @@ export const Events: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     <button
                       onClick={() => setSelectedCategory('all')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${selectedCategory === 'all'
-                        ? 'bg-accent-200 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
-                        : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700'
-                        }`}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        selectedCategory === 'all'
+                          ? 'bg-accent-200 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
+                          : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700'
+                      }`}
                     >
                       Todas ({upcomingActivities.length})
                     </button>
@@ -433,10 +434,11 @@ export const Events: React.FC = () => {
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${selectedCategory === cat
-                          ? 'bg-accent-200 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
-                          : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700'
-                          }`}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                          selectedCategory === cat
+                            ? 'bg-accent-200 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
+                            : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700'
+                        }`}
                       >
                         {cat}
                       </button>
@@ -481,7 +483,10 @@ export const Events: React.FC = () => {
                                 className="flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-amber-500/10 dark:bg-amber-500/10 border border-amber-500/30 text-center shrink-0"
                                 title="Data por definir"
                               >
-                                <CalendarIcon size={16} className="text-amber-600 dark:text-amber-400 mb-0.5" />
+                                <CalendarIcon
+                                  size={16}
+                                  className="text-amber-600 dark:text-amber-400 mb-0.5"
+                                />
                                 <span className="text-[8px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-tight leading-tight">
                                   Por definir
                                 </span>
@@ -493,12 +498,15 @@ export const Events: React.FC = () => {
                                 {activity.category}
                               </span>
                               <span
-                                className={`text-[11px] font-mono font-medium ${activity.date
-                                  ? 'text-text-200 dark:text-slate-400'
-                                  : 'text-amber-600 dark:text-amber-400'
-                                  }`}
+                                className={`text-[11px] font-mono font-medium ${
+                                  activity.date
+                                    ? 'text-text-200 dark:text-slate-400'
+                                    : 'text-amber-600 dark:text-amber-400'
+                                }`}
                               >
-                                {activity.date ? formatDateWithMonthSigla(activity.date) : 'Por definir'}
+                                {activity.date
+                                  ? formatDateWithMonthSigla(activity.date)
+                                  : 'Por definir'}
                               </span>
                             </div>
                           </div>
@@ -581,7 +589,9 @@ export const Events: React.FC = () => {
 
                   <span className="text-xs font-semibold px-3 py-1 bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-slate-300 border border-gray-200 dark:border-slate-700 rounded-full">
                     {completedActivities.length}{' '}
-                    {completedActivities.length === 1 ? 'atividade realizada' : 'atividades realizadas'}
+                    {completedActivities.length === 1
+                      ? 'atividade realizada'
+                      : 'atividades realizadas'}
                   </span>
                 </div>
 
@@ -620,7 +630,9 @@ export const Events: React.FC = () => {
                                 Concluída
                               </span>
                               <span className="text-[11px] font-mono font-medium text-text-200 dark:text-slate-400">
-                                {activity.date ? formatDateWithMonthSigla(activity.date) : 'Por definir'}
+                                {activity.date
+                                  ? formatDateWithMonthSigla(activity.date)
+                                  : 'Por definir'}
                               </span>
                             </div>
                           </div>
@@ -729,7 +741,10 @@ export const Events: React.FC = () => {
                     <p className="text-sm text-text-200 dark:text-slate-300 max-w-sm mx-auto">
                       O teu lugar para esta atividade está reservado. Vemo-nos{' '}
                       {selectedActivity.date ? (
-                        <>no dia {formatDateDDMMAAAA(selectedActivity.date)} no {selectedActivity.location}.</>
+                        <>
+                          no dia {formatDateDDMMAAAA(selectedActivity.date)} no{' '}
+                          {selectedActivity.location}.
+                        </>
                       ) : (
                         <>(data por definir) no {selectedActivity.location}.</>
                       )}
@@ -754,7 +769,10 @@ export const Events: React.FC = () => {
                   <form onSubmit={handleRegisterSubmit} className="space-y-4">
                     <div className="bg-primary-100/40 dark:bg-slate-900/60 p-4 rounded-xl text-xs text-text-200 dark:text-slate-300 space-y-1.5 border border-primary-200/40 dark:border-slate-800">
                       <div className="flex items-center gap-2">
-                        <CalendarIcon size={14} className="text-emerald-600 dark:text-emerald-400" />
+                        <CalendarIcon
+                          size={14}
+                          className="text-emerald-600 dark:text-emerald-400"
+                        />
                         <span>
                           {formatDisplayDate(selectedActivity.date).full} ({selectedActivity.time})
                         </span>
@@ -806,12 +824,13 @@ export const Events: React.FC = () => {
                             setStudentNumber(e.target.value);
                             if (formError) setFormError(null);
                           }}
-                          className={`w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-900 border text-sm text-text-100 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${studentNumber && !isStudentNumberValid(studentNumber)
-                            ? 'border-amber-400 focus:ring-amber-400/20'
-                            : studentNumber && isStudentNumberValid(studentNumber)
-                              ? 'border-emerald-500 focus:ring-emerald-500/20'
-                              : 'border-gray-200 dark:border-slate-700 focus:ring-accent-200/30 dark:focus:ring-cyan-500/30'
-                            }`}
+                          className={`w-full px-4 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-900 border text-sm text-text-100 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                            studentNumber && !isStudentNumberValid(studentNumber)
+                              ? 'border-amber-400 focus:ring-amber-400/20'
+                              : studentNumber && isStudentNumberValid(studentNumber)
+                                ? 'border-emerald-500 focus:ring-emerald-500/20'
+                                : 'border-gray-200 dark:border-slate-700 focus:ring-accent-200/30 dark:focus:ring-cyan-500/30'
+                          }`}
                           required
                         />
                         {studentNumber && isStudentNumberValid(studentNumber) && (

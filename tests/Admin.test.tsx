@@ -222,7 +222,9 @@ describe('Admin', () => {
     expect(screen.getByText(/Data vazia: surgirá como "Por definir"/)).toBeInTheDocument();
 
     const dateInputs = screen.getAllByDisplayValue('');
-    const dateInput = dateInputs.find((el) => (el as HTMLInputElement).type === 'date') as HTMLInputElement;
+    const dateInput = dateInputs.find(
+      (el) => (el as HTMLInputElement).type === 'date'
+    ) as HTMLInputElement;
     expect(dateInput).toBeInTheDocument();
 
     await user.type(dateInput, '2026-11-20');
@@ -300,5 +302,3 @@ describe('Admin', () => {
     expect(screen.getByText('Atividades Registadas (0)')).toBeInTheDocument();
   });
 });
-
-

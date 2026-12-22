@@ -255,14 +255,18 @@ sequenceDiagram
 
 Cria um ficheiro `.env` na raiz do projeto (para desenvolvimento local) ou configura as variáveis no painel da tua aplicação no **Coolify**:
 
-| Variável         |  Obrigatória   | Valor Padrão         | Descrição                                                                                                          |
-| :--------------- | :------------: | :------------------- | :----------------------------------------------------------------------------------------------------------------- |
-| `PORT`           |      Não       | `3000`               | Porta em que o servidor HTTP irá escutar                                                                           |
-| `HOST`           |      Não       | `0.0.0.0`            | Endereço de interface de rede                                                                                      |
-| `DATABASE_PATH`  |      Não       | `data/activities.db` | Caminho para o ficheiro SQLite local (no Coolify: `/app/data/activities.db`)                                       |
-| `SHOW_CALENDAR`  |      Não       | `true`               | `true`/`1` para exibir o calendário no portal; `false`/`0` para exibir _"Calendário será anunciado brevemente..."_ |
-| `ADMIN_PASSWORD` |      Não       | `neei2026!`          | Palavra-passe de acesso ao painel de administração (`/admin`) — define sempre em produção                          |
-| `GEMINI_API_KEY` | Sim (p/ Quack) | —                    | Chave de API da Google Gemini (obtida gratuitamente no [Google AI Studio](https://aistudio.google.com/))           |
+| Variável                                                            |  Obrigatória   | Valor Padrão         | Descrição                                                                                                          |
+| :------------------------------------------------------------------ | :------------: | :------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                              |      Não       | `3000`               | Porta em que o servidor HTTP irá escutar                                                                           |
+| `HOST`                                                              |      Não       | `0.0.0.0`            | Endereço de interface de rede                                                                                      |
+| `DATABASE_PATH`                                                     |      Não       | `data/activities.db` | Caminho para o ficheiro SQLite local (no Coolify: `/app/data/activities.db`)                                       |
+| `SHOW_CALENDAR`                                                     |      Não       | `true`               | `true`/`1` para exibir o calendário no portal; `false`/`0` para exibir _"Calendário será anunciado brevemente..."_ |
+| `ADMIN_PASSWORD`                                                    |      Sim       | —                    | Palavra-passe do painel de administração (`/admin`); sem ela o login devolve erro 500                              |
+| `GEMINI_API_KEY`                                                    | Sim (p/ Quack) | —                    | Chave de API da Google Gemini (obtida gratuitamente no [Google AI Studio](https://aistudio.google.com/))           |
+| `TRUST_PROXY_HOPS`                                                  |      Não       | `1`                  | Proxies de confiança à frente da app (Coolify/Traefik = `1`); `0` ignora o `X-Forwarded-For`                       |
+| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`                       | Sim (p/ loja)  | —                    | Chaves da Stripe; vazias ativam o modo de simulação local                                                          |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` |      Não       | `587`                | Envio de emails; vazio = modo DRY-RUN. STARTTLS obrigatório fora da porta 465                                      |
+| `SMTP_TLS_INSECURE`                                                 |      Não       | `false`              | Apenas desenvolvimento: desativa a verificação do certificado SMTP                                                 |
 
 ---
 
@@ -270,7 +274,7 @@ Cria um ficheiro `.env` na raiz do projeto (para desenvolvimento local) ou confi
 
 ### Pré-requisitos
 
-- **Node.js:** versão 22 ou superior (necessária para suporte ao módulo nativo `node:sqlite`).
+- **Node.js:** versão 22.5 ou superior (necessária para suporte ao módulo nativo `node:sqlite`).
 - **NPM** ou gerenciador de pacotes compatível.
 
 ### Passos de Configuração
@@ -319,6 +323,23 @@ Cria um ficheiro `.env` na raiz do projeto (para desenvolvimento local) ou confi
 
 ---
 
+## 🧪 Qualidade, Testes & CI
+
+| Comando                 | O que faz                                                                    |
+| :---------------------- | :--------------------------------------------------------------------------- |
+| `npm run lint`          | ESLint (backend e frontend), sem avisos tolerados                            |
+| `npm run format:check`  | Verifica a formatação Prettier (`npm run format` corrige)                    |
+| `npm run typecheck`     | `tsc --noEmit`                                                               |
+| `npm run test:coverage` | Testes do backend (`server/`, `server.js`, `scripts/*.js`) com 100% exigidos |
+| `npm run test:frontend` | Testes do frontend (jsdom)                                                   |
+| `npm run check`         | Tudo o que está acima, pela ordem do CI                                      |
+
+O GitHub Actions (`.github/workflows/ci.yml`) corre estes passos em cada pull request e push para `main`, juntamente com `npm audit` das dependências de produção, revisão de dependências, gitleaks, ShellCheck, build e teste de fumo da imagem Docker e validação de Conventional Commits. O CodeQL corre em PRs e semanalmente; o Dependabot propõe atualizações de npm, Actions e Docker.
+
+> O `package-lock.json` deve ser atualizado com **npm 11** (`npx -y npm@11 install ...`): as versões 9/10 removem os campos `libc` das dependências nativas.
+
+---
+
 ## 🐳 Deploy no Coolify (Docker & SQLite)
 
 O repositório está configurado para deploy contínuo através do **Coolify**. Cada push para a branch `main` (`origin/main`) desencadeia a compilação e publicação automática do contentor Docker.
@@ -340,6 +361,9 @@ Como o contentor Docker é efémero por padrão, o SQLite apagaria todas as insc
 - **Isolamento em Sandbox:** O código dos utilizadores nunca é executado no mesmo ambiente da aplicação web, sendo canalizado para a API do Piston.
 - **Proteção CSP (Content Security Policy):** Diretivas configuradas no `index.html` para prevenir vulnerabilidades de Cross-Site Scripting (XSS).
 - **Sessões Administrativas Temporárias:** Tokens de sessão aleatórios com tempo de expiração, armazenados em memória e comparados de forma segura contra ataques de timing.
+- **Rate limiting:** Limites por IP com janela deslizante em todos os endpoints `/api/*` (mais apertados em logins, checkouts e consultas públicas), com resposta `429` e `Retry-After`. Ver `server/rateLimitPolicy.js`.
+- **Pagamentos:** Apenas webhooks Stripe assinados alteram o estado das encomendas; os eventos que falham são reprocessados nas novas tentativas da Stripe. Identificadores de encomenda aleatórios (`SW-AAAA-XXXXXX`).
+- **Churrasco:** O staff do balcão recebe tokens de sessão aleatórios (12h), revogados quando a senha do balcão muda. Sem senha definida no painel, é gerada uma senha aleatória.
 
 ---
 

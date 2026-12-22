@@ -35,7 +35,9 @@ export const ShopTestModeBanner: React.FC<ShopTestModeBannerProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-            Permite testar o fluxo de compra e pagamentos reais (MB WAY, Cartões, Apple Pay) com valor reduzido para apenas <strong>0.50€</strong> (mínimo Stripe) sem limitações de sandbox. Ativado via <code>SHOW_TEST_SHOP=true</code>.
+            Permite testar o fluxo de compra e pagamentos reais (MB WAY, Cartões, Apple Pay) com
+            valor reduzido para apenas <strong>0.50€</strong> (mínimo Stripe) sem limitações de
+            sandbox. Ativado via <code>SHOW_TEST_SHOP=true</code>.
           </p>
         </div>
 
@@ -92,9 +94,7 @@ export const ShopTestModeBanner: React.FC<ShopTestModeBannerProps> = ({
               className="w-44 h-44 mx-auto"
             />
           </div>
-          <p className="text-[11px] text-slate-400 font-mono break-all px-2">
-            {previewUrl}
-          </p>
+          <p className="text-[11px] text-slate-400 font-mono break-all px-2">{previewUrl}</p>
         </div>
       )}
     </>

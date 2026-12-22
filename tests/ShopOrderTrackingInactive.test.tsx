@@ -21,7 +21,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
   const mockOrderResponse: OrderStatusResponse = {
     orderId: 'SW-2026-7777',
     paymentStatus: 'paid',
-    orderStatus: 'production',
+    orderStatus: 'in_production',
     paidAt: '2026-10-15T14:00:00.000Z',
     createdAt: '2026-10-15T13:50:00.000Z',
     studentName: 'João Silva',
@@ -38,6 +38,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
     vi.spyOn(shopService, 'fetchShopCampaign').mockResolvedValue({
       campaign: null,
       campaigns: [],
+      isSandbox: false,
       sweatsAvailable: false,
     });
 
@@ -54,9 +55,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
 
     // O cabeçalho mantém a identidade visual e o título da merch
     expect(screen.getByRole('heading', { level: 1, name: /Merchandise/i })).toBeInTheDocument();
-    expect(
-      screen.getByText(/Já realizaste uma encomenda anteriormente\?/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Já realizaste uma encomenda anteriormente\?/i)).toBeInTheDocument();
 
     // Existem os botões para Seguir Encomenda (no cabeçalho e no card central)
     const trackBtns = screen.getAllByRole('button', { name: /Seguir Encomenda/i });
@@ -80,6 +79,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
     vi.spyOn(shopService, 'fetchShopCampaign').mockResolvedValue({
       campaign: null,
       campaigns: [],
+      isSandbox: false,
       sweatsAvailable: false,
     });
 
@@ -123,6 +123,7 @@ describe('Shop - Rastreio de Encomenda quando não há campanha ativa', () => {
     vi.spyOn(shopService, 'fetchShopCampaign').mockResolvedValue({
       campaign: null,
       campaigns: [],
+      isSandbox: false,
       sweatsAvailable: false,
     });
 

@@ -318,7 +318,7 @@ describe('Shop - Seleção de Cor e Guia no Checkout do Comprador', () => {
     sizes_available: ['S', 'M', 'L'],
     colors_available: ['Preto', 'Azul Marinho'],
     color_images: {
-      'Preto': '/assets/sweat_preto.jpg',
+      Preto: '/assets/sweat_preto.jpg',
       'Azul Marinho': '/assets/sweat_azul.jpg',
     },
     size_guide: {
@@ -362,7 +362,9 @@ describe('Shop - Seleção de Cor e Guia no Checkout do Comprador', () => {
     await user.click(orderBtn);
 
     // O modal abre com o seletor minimalista de cor e com a foto da cor selecionada no cartão
-    expect(screen.getAllByRole('button', { name: /Azul Marinho/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: /Azul Marinho/i }).length).toBeGreaterThanOrEqual(
+      1
+    );
     const modalImg = screen.getByAltText('Sweat Universitária - Azul Marinho');
     expect(modalImg).toHaveAttribute('src', '/assets/sweat_azul.jpg');
 
@@ -388,4 +390,3 @@ describe('Shop - Seleção de Cor e Guia no Checkout do Comprador', () => {
     expect(screen.getByText('76 cm')).toBeInTheDocument(); // Medida D para o tamanho M
   });
 });
-

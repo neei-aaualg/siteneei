@@ -128,7 +128,9 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-800 bg-gray-50 dark:bg-slate-900"
                 >
                   <option value="ongoing">A Decorrer (Inscrições Abertas)</option>
-                  <option value="upcoming">Futura (Passa a Decorrer automaticamente na data/semana)</option>
+                  <option value="upcoming">
+                    Futura (Passa a Decorrer automaticamente na data/semana)
+                  </option>
                   <option value="completed">Concluída</option>
                 </select>
               </div>

@@ -7,11 +7,7 @@ interface AdminLoginProps {
   loginError: string | null;
 }
 
-export const AdminLogin: React.FC<AdminLoginProps> = ({
-  onLogin,
-  loggingIn,
-  loginError,
-}) => {
+export const AdminLogin: React.FC<AdminLoginProps> = ({ onLogin, loggingIn, loginError }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 

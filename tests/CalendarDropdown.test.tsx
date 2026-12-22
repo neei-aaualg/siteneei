@@ -67,4 +67,3 @@ describe('CalendarDropdown', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
-

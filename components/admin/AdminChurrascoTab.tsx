@@ -47,7 +47,10 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
   const [visibility, setVisibility] = useState(true);
   const [loading, setLoading] = useState(true);
   const [togglingVisibility, setTogglingVisibility] = useState(false);
-  const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [feedbackMsg, setFeedbackMsg] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   // Bar Password State (churrasco-admin)
   const [barPassword, setBarPassword] = useState('churrasco2026');
@@ -261,7 +264,7 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
       `"${o.bifanas_served || 0}/${o.bifanas_total || o.quantity || 1}"`,
       `"${o.drinks_served || 0}/${o.drinks_total || (o.quantity || 1) * 2}"`,
       `"${o.payment_status || o.paymentStatus || 'pending'}"`,
-      (o.is_fully_served || o.isFullyServed) ? 'SIM' : 'NÃO',
+      o.is_fully_served || o.isFullyServed ? 'SIM' : 'NÃO',
       `"${o.created_at || o.createdAt || ''}"`,
       `"${(o.admin_notes || '').replace(/"/g, '""')}"`,
     ]);
@@ -273,10 +276,7 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `churrasco_passes_${new Date().toISOString().split('T')[0]}.csv`
-    );
+    link.setAttribute('download', `churrasco_passes_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -331,10 +331,11 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
       {/* FEEDBACK BANNER */}
       {feedbackMsg && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between text-sm shadow-xs transition-all ${feedbackMsg.type === 'success'
+          className={`p-4 rounded-2xl flex items-center justify-between text-sm shadow-xs transition-all ${
+            feedbackMsg.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
               : 'bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
-            }`}
+          }`}
         >
           <div className="flex items-center gap-2.5">
             {feedbackMsg.type === 'success' ? (
@@ -382,7 +383,11 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
             <div className="flex items-center gap-3 p-2.5 px-4 rounded-2xl bg-orange-50/70 dark:bg-[#08111c] border border-orange-200 dark:border-orange-900/50 shadow-xs">
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-text-100 dark:text-white flex items-center gap-1.5">
-                  {visibility ? <Eye size={14} className="text-emerald-500" /> : <EyeOff size={14} className="text-gray-400" />}
+                  {visibility ? (
+                    <Eye size={14} className="text-emerald-500" />
+                  ) : (
+                    <EyeOff size={14} className="text-gray-400" />
+                  )}
                   <span>Aba no Header:</span>
                 </span>
                 <span className="text-[11px] text-text-200 dark:text-slate-400">
@@ -394,13 +399,15 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                 type="button"
                 onClick={handleToggleVisibility}
                 disabled={togglingVisibility}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${visibility ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-700'
-                  }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  visibility ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-slate-700'
+                }`}
                 title={visibility ? 'Clique para ocultar a aba' : 'Clique para mostrar a aba'}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${visibility ? 'translate-x-5' : 'translate-x-0'
-                    }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                    visibility ? 'translate-x-5' : 'translate-x-0'
+                  }`}
                 />
               </button>
             </div>
@@ -460,9 +467,7 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
               <div className="text-2xl sm:text-3xl font-black text-amber-700 dark:text-amber-400 mt-1">
                 {stats.totalRevenue.toFixed(2)}€
               </div>
-              <span className="text-[11px] text-gray-500 dark:text-slate-400">
-                4,50€ por passe
-              </span>
+              <span className="text-[11px] text-gray-500 dark:text-slate-400">4,50€ por passe</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/30">
@@ -509,7 +514,9 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-text-200 dark:text-slate-400 max-w-2xl">
-              Página móvel otimizada para os voluntários do bar lerem os bilhetes por QR Code (câmara do telemóvel), consultarem os consumos em tempo real e descontarem cada bifana servida. As bebidas são sempre à discrição no bar.
+              Página móvel otimizada para os voluntários do bar lerem os bilhetes por QR Code
+              (câmara do telemóvel), consultarem os consumos em tempo real e descontarem cada bifana
+              servida. As bebidas são sempre à discrição no bar.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
@@ -591,7 +598,8 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
               </div>
             )}
             <p className="text-[11px] text-gray-500 dark:text-slate-400">
-              Esta é a senha partilhada que os voluntários usam para entrar no <code>/churrasco-admin</code>.
+              Esta é a senha partilhada que os voluntários usam para entrar no{' '}
+              <code>/churrasco-admin</code>.
             </p>
           </div>
         </div>
@@ -617,7 +625,8 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                 </span>
               </div>
               <p className="text-xs text-text-200 dark:text-slate-400">
-                Registo de cada bifana e bebida servida com o identificador do voluntário que a entregou.
+                Registo de cada bifana e bebida servida com o identificador do voluntário que a
+                entregou.
               </p>
             </div>
           </div>
@@ -639,7 +648,10 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
             {/* Pesquisa interna de logs */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px] max-w-sm">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <Search
+                  size={14}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                />
                 <input
                   type="text"
                   value={logSearchQuery}
@@ -698,7 +710,11 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                           ) : (
                             <span className="inline-flex items-center gap-1 font-bold text-gray-500 dark:text-slate-400">
                               <span>-1</span>
-                              <span>{log.item_type === 'bifana' ? 'Bifana (desfeita)' : 'Bebida (desfeita)'}</span>
+                              <span>
+                                {log.item_type === 'bifana'
+                                  ? 'Bifana (desfeita)'
+                                  : 'Bebida (desfeita)'}
+                              </span>
                             </span>
                           )}
                         </td>
@@ -723,7 +739,10 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           {/* Campo de Pesquisa */}
           <div className="relative flex-1">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search
+              size={18}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+            />
             <input
               type="text"
               value={searchQuery}
@@ -827,7 +846,9 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                           {order.student_number || order.studentNumber ? (
                             <>
                               <span>&bull;</span>
-                              <span className="font-mono">{order.student_number || order.studentNumber}</span>
+                              <span className="font-mono">
+                                {order.student_number || order.studentNumber}
+                              </span>
                             </>
                           ) : null}
                         </div>
@@ -861,7 +882,9 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                         <div className="flex flex-col gap-1.5">
                           {/* Bifanas */}
                           <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-[11px] font-semibold text-text-200 dark:text-slate-400 w-12">Bifana:</span>
+                            <span className="text-[11px] font-semibold text-text-200 dark:text-slate-400 w-12">
+                              Bifana:
+                            </span>
                             <span
                               className={`px-2 py-0.5 rounded-md font-mono font-bold text-[10px] ${
                                 bifanasServed >= bifanasTotal
@@ -872,15 +895,21 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                               {bifanasServed}/{bifanasTotal}
                             </span>
                             {bifanasServed >= bifanasTotal ? (
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">✓ Entregue</span>
+                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                ✓ Entregue
+                              </span>
                             ) : (
-                              <span className="text-[10px] text-orange-600 dark:text-orange-400">Pendente</span>
+                              <span className="text-[10px] text-orange-600 dark:text-orange-400">
+                                Pendente
+                              </span>
                             )}
                           </div>
 
                           {/* Bebidas */}
                           <div className="flex items-center gap-1.5 text-xs">
-                            <span className="text-[11px] font-semibold text-text-200 dark:text-slate-400 w-12">Bebidas:</span>
+                            <span className="text-[11px] font-semibold text-text-200 dark:text-slate-400 w-12">
+                              Bebidas:
+                            </span>
                             <span
                               className={`px-2 py-0.5 rounded-md font-mono font-bold text-[10px] ${
                                 drinksServed >= drinksTotal
@@ -891,9 +920,13 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                               {drinksServed}/{drinksTotal}
                             </span>
                             {drinksServed >= drinksTotal ? (
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">✓ Entregue</span>
+                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                ✓ Entregue
+                              </span>
                             ) : (
-                              <span className="text-[10px] text-amber-600 dark:text-amber-400">Pendente</span>
+                              <span className="text-[10px] text-amber-600 dark:text-amber-400">
+                                Pendente
+                              </span>
                             )}
                           </div>
                         </div>
@@ -902,12 +935,15 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                       {/* Data */}
                       <td className="py-3 px-3 text-xs text-gray-500 dark:text-slate-400 whitespace-nowrap">
                         {order.created_at || order.createdAt
-                          ? new Date(order.created_at || order.createdAt!).toLocaleDateString('pt-PT', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
+                          ? new Date(order.created_at || order.createdAt!).toLocaleDateString(
+                              'pt-PT',
+                              {
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              }
+                            )
                           : '-'}
                       </td>
 
@@ -921,7 +957,10 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
                             className="p-1.5 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/40 transition cursor-pointer disabled:opacity-50"
                             title="Reenviar email com bilhete e código QR"
                           >
-                            <Mail size={16} className={resendingEmailId === order.id ? 'animate-spin' : ''} />
+                            <Mail
+                              size={16}
+                              className={resendingEmailId === order.id ? 'animate-spin' : ''}
+                            />
                           </button>
                           <button
                             type="button"
@@ -1033,7 +1072,9 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
 
               <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-300 text-xs font-semibold flex justify-between items-center">
                 <span>Total a cobrar no local:</span>
-                <span className="text-base font-extrabold">{(manualQuantity * 4.5).toFixed(2)}€</span>
+                <span className="text-base font-extrabold">
+                  {(manualQuantity * 4.5).toFixed(2)}€
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
@@ -1064,15 +1105,14 @@ export const AdminChurrascoTab: React.FC<AdminChurrascoTabProps> = ({ adminToken
             <div className="inline-flex p-3 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400">
               <AlertCircle size={28} />
             </div>
-            <h3 className="text-lg font-bold text-text-100 dark:text-white">
-              Eliminar Bilhete?
-            </h3>
+            <h3 className="text-lg font-bold text-text-100 dark:text-white">Eliminar Bilhete?</h3>
             <p className="text-xs text-text-200 dark:text-slate-400">
               Tens a certeza que pretendes eliminar o bilhete de{' '}
               <span className="font-bold text-text-100 dark:text-white">
                 {orderToDelete.student_name || orderToDelete.studentName}
               </span>{' '}
-              ({orderToDelete.ticket_code || orderToDelete.ticketCode})? Esta ação não pode ser desfeita.
+              ({orderToDelete.ticket_code || orderToDelete.ticketCode})? Esta ação não pode ser
+              desfeita.
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <button

@@ -112,7 +112,9 @@ export async function createPaymentIntent(
  * Consulta e rastreia o estado do pagamento / encomenda
  */
 export async function fetchOrderStatus(orderId: string): Promise<OrderStatusResponse> {
-  const cleanId = String(orderId || '').trim().replace(/^#/, '');
+  const cleanId = String(orderId || '')
+    .trim()
+    .replace(/^#/, '');
   const res = await fetch(`/api/shop/order-status/${encodeURIComponent(cleanId)}`);
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -322,9 +324,7 @@ export async function createAdminManualOrder(
 /**
  * Obtém todos os produtos/campanhas para gestão no painel de administração
  */
-export async function fetchAdminProducts(
-  token: string
-): Promise<{ products: ShopCampaign[] }> {
+export async function fetchAdminProducts(token: string): Promise<{ products: ShopCampaign[] }> {
   const res = await fetch('/api/admin/shop/products', {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -383,10 +383,7 @@ export async function updateAdminProduct(
 /**
  * Elimina um produto do catálogo via painel de administração
  */
-export async function deleteAdminProduct(
-  token: string,
-  id: string
-): Promise<{ message: string }> {
+export async function deleteAdminProduct(token: string, id: string): Promise<{ message: string }> {
   const res = await fetch(`/api/admin/shop/products/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
@@ -481,4 +478,3 @@ export async function resetShopProfitMargins(token: string): Promise<{
   }
   return data;
 }
-

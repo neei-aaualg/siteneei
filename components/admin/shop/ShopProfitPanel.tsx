@@ -13,11 +13,7 @@ import {
   X,
   RefreshCw,
 } from 'lucide-react';
-import {
-  ProductProfitMargin,
-  ShopSummaryStats,
-  ShopOrder,
-} from '../../../types/shop';
+import { ProductProfitMargin, ShopSummaryStats, ShopOrder } from '../../../types/shop';
 import {
   fetchShopProfitMargins,
   updateShopProfitMargins,
@@ -129,7 +125,10 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
     let bestScore = 0;
 
     for (const m of marginList) {
-      const mWords = m.product_name.toLowerCase().split(/[\s+\-_/|]+/).filter((w) => w.length > 2);
+      const mWords = m.product_name
+        .toLowerCase()
+        .split(/[\s+\-_/|]+/)
+        .filter((w) => w.length > 2);
       let score = 0;
       for (const w of orderWords) {
         if (mWords.includes(w)) score++;
@@ -143,9 +142,7 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
 
     const orderPrice = Number(order.item_price || 0);
     if (orderPrice > 0) {
-      const priceMatch = marginList.find(
-        (m) => Math.abs(Number(m.sale_price) - orderPrice) < 0.05
-      );
+      const priceMatch = marginList.find((m) => Math.abs(Number(m.sale_price) - orderPrice) < 0.05);
       if (priceMatch) return priceMatch;
     }
 
@@ -372,7 +369,8 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
             Margens de Lucro da Loja
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Define o lucro pretendido por artigo. Os valores são privados e guardados na tua base de dados.
+            Define o lucro pretendido por artigo. Os valores são privados e guardados na tua base de
+            dados.
           </p>
         </div>
 
@@ -415,7 +413,12 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
-              Pagas ({orders.filter((o) => o.payment_status === 'paid' && o.order_status !== 'test').length})
+              Pagas (
+              {
+                orders.filter((o) => o.payment_status === 'paid' && o.order_status !== 'test')
+                  .length
+              }
+              )
             </button>
             <button
               type="button"
@@ -642,9 +645,7 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
                             type="number"
                             step="0.25"
                             value={item.profit_min}
-                            onChange={(e) =>
-                              handleItemChange(idx, 'profit_fixed', e.target.value)
-                            }
+                            onChange={(e) => handleItemChange(idx, 'profit_fixed', e.target.value)}
                             className="w-20 px-2 py-1 text-xs text-right rounded border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 font-mono font-bold text-emerald-600 dark:text-emerald-400"
                           />
                         ) : (
@@ -660,9 +661,7 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
                               type="number"
                               step="0.25"
                               value={item.profit_min}
-                              onChange={(e) =>
-                                handleItemChange(idx, 'profit_min', e.target.value)
-                              }
+                              onChange={(e) => handleItemChange(idx, 'profit_min', e.target.value)}
                               className="w-18 px-2 py-1 text-xs text-right rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                             />
                           ) : (
@@ -677,9 +676,7 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
                               type="number"
                               step="0.25"
                               value={item.profit_max}
-                              onChange={(e) =>
-                                handleItemChange(idx, 'profit_max', e.target.value)
-                              }
+                              onChange={(e) => handleItemChange(idx, 'profit_max', e.target.value)}
                               className="w-18 px-2 py-1 text-xs text-right rounded border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono"
                             />
                           ) : (
@@ -780,7 +777,8 @@ export const ShopProfitPanel: React.FC<ShopProfitPanelProps> = ({
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Podes colar aqui um JSON com o lucro por artigo para carregar rapidamente os teus valores:
+              Podes colar aqui um JSON com o lucro por artigo para carregar rapidamente os teus
+              valores:
             </p>
 
             {jsonError && (

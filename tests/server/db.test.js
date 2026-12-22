@@ -271,7 +271,7 @@ describe('server/db - transição automática de estado para a decorrer', () => 
     db.saveActivity({
       ...sampleActivity,
       id: 'act-auto-decorrer-reg',
-      date: '2026-11-15',
+      date: '2099-11-15',
       registration_opens_at: '2026-10-01',
       status: 'upcoming',
     });
@@ -288,7 +288,7 @@ describe('server/db - transição automática de estado para a decorrer', () => 
     db.saveActivity({
       ...sampleActivity,
       id: 'act-reg-auto-open',
-      date: '2026-11-15',
+      date: '2099-11-15',
       registration_opens_at: new Date().toISOString().split('T')[0],
       status: 'upcoming',
     });

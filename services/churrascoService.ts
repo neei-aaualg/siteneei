@@ -261,12 +261,9 @@ export async function verifyChurrascoQrCode(
   isPaid: boolean;
   order: ChurrascoOrder;
 }> {
-  const res = await fetch(
-    `/api/churrasco-admin/verify-code?code=${encodeURIComponent(code)}`,
-    {
-      headers: getBarAuthHeader(token),
-    }
-  );
+  const res = await fetch(`/api/churrasco-admin/verify-code?code=${encodeURIComponent(code)}`, {
+    headers: getBarAuthHeader(token),
+  });
 
   const data = await res.json();
   if (!res.ok) {
@@ -387,10 +384,13 @@ export async function deleteAdminChurrascoOrder(token: string, orderId: string):
 }
 
 export async function resendAdminChurrascoEmail(token: string, orderId: string): Promise<boolean> {
-  const res = await fetch(`/api/admin/churrasco/order/${encodeURIComponent(orderId)}/resend-email`, {
-    method: 'POST',
-    headers: getAuthHeader(token),
-  });
+  const res = await fetch(
+    `/api/admin/churrasco/order/${encodeURIComponent(orderId)}/resend-email`,
+    {
+      method: 'POST',
+      headers: getAuthHeader(token),
+    }
+  );
 
   if (!res.ok) {
     const err = await res.json();
@@ -399,4 +399,3 @@ export async function resendAdminChurrascoEmail(token: string, orderId: string):
 
   return true;
 }
-

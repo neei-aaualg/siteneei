@@ -104,7 +104,8 @@ const Churrasco: React.FC = () => {
   useEffect(() => {
     if (confirmedOrder && qrRef.current) {
       qrRef.current.innerHTML = '';
-      const ticketCode = confirmedOrder.ticket_code || confirmedOrder.ticketCode || confirmedOrder.id;
+      const ticketCode =
+        confirmedOrder.ticket_code || confirmedOrder.ticketCode || confirmedOrder.id;
       const qrCode = new QRCodeStyling({
         width: 180,
         height: 180,
@@ -210,7 +211,12 @@ const Churrasco: React.FC = () => {
                 O teu Passe está Confirmado!
               </h1>
               <p className="text-sm sm:text-base text-text-200 dark:text-slate-300 max-w-lg mx-auto">
-                Obrigado, <span className="font-bold text-orange-600 dark:text-orange-400">{confirmedOrder.student_name || confirmedOrder.studentName}</span>. O comprovativo foi enviado para o teu email. Apresenta o código ou o QR code no balcão no dia do convívio.
+                Obrigado,{' '}
+                <span className="font-bold text-orange-600 dark:text-orange-400">
+                  {confirmedOrder.student_name || confirmedOrder.studentName}
+                </span>
+                . O comprovativo foi enviado para o teu email. Apresenta o código ou o QR code no
+                balcão no dia do convívio.
               </p>
             </div>
 
@@ -251,7 +257,9 @@ const Churrasco: React.FC = () => {
               <div className="mt-6 pt-4 border-t border-orange-200 dark:border-orange-900/40 text-left space-y-2 text-xs sm:text-sm text-text-200 dark:text-slate-300">
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-slate-400">Passe Inclui:</span>
-                  <span className="font-bold text-text-100 dark:text-white">1 Bifana + 2 Bebidas</span>
+                  <span className="font-bold text-text-100 dark:text-white">
+                    1 Bifana + 2 Bebidas
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-slate-400">Bebidas:</span>
@@ -263,11 +271,18 @@ const Churrasco: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-slate-400">Total Pago:</span>
-                  <span className="font-bold text-orange-600 dark:text-orange-400">{Number(confirmedOrder.total_amount || confirmedOrder.totalAmount || unitPrice).toFixed(2)}€</span>
+                  <span className="font-bold text-orange-600 dark:text-orange-400">
+                    {Number(
+                      confirmedOrder.total_amount || confirmedOrder.totalAmount || unitPrice
+                    ).toFixed(2)}
+                    €
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-slate-400">Data &amp; Horário:</span>
-                  <span className="font-semibold text-orange-600 dark:text-orange-400">Quinta-feira, a partir das 16h00</span>
+                  <span className="font-semibold text-orange-600 dark:text-orange-400">
+                    Quinta-feira, a partir das 16h00
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500 dark:text-slate-400">Local:</span>
@@ -300,7 +315,9 @@ const Churrasco: React.FC = () => {
             <header className="text-center space-y-4">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/10 dark:bg-orange-500/20 text-orange-600 dark:text-orange-300 border border-orange-300 dark:border-orange-500/30 text-xs font-semibold tracking-wide">
                 <Flame size={14} className="text-orange-500" />
-                <span>Quinta-feira &bull; A partir das 16h &bull; Campus da Penha (Bar do ISE)</span>
+                <span>
+                  Quinta-feira &bull; A partir das 16h &bull; Campus da Penha (Bar do ISE)
+                </span>
               </div>
 
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-text-100 dark:text-white tracking-tight">
@@ -311,7 +328,8 @@ const Churrasco: React.FC = () => {
               </h1>
 
               <p className="text-base sm:text-lg text-text-200 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                Organizado pelo <strong>NEEI</strong> em colaboração com o <strong>NEISE</strong>. Entrada livre e aberta a todos os estudantes da Universidade do Algarve!
+                Organizado pelo <strong>NEEI</strong> em colaboração com o <strong>NEISE</strong>.
+                Entrada livre e aberta a todos os estudantes da Universidade do Algarve!
               </p>
             </header>
 
@@ -328,7 +346,10 @@ const Churrasco: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-emerald-900/90 dark:text-emerald-200 mt-1">
-                    A entrada no espaço do convívio é livre e não requer qualquer pagamento. Encontra-se disponível o nosso passe com <strong>1 bifana no pão + 2 copos de bebida</strong> (cerveja, refrigerante ou água à escolha no bar) por apenas <strong>4,50€</strong>.
+                    A entrada no espaço do convívio é livre e não requer qualquer pagamento.
+                    Encontra-se disponível o nosso passe com{' '}
+                    <strong>1 bifana no pão + 2 copos de bebida</strong> (cerveja, refrigerante ou
+                    água à escolha no bar) por apenas <strong>4,50€</strong>.
                   </p>
                 </div>
               </div>
@@ -398,7 +419,8 @@ const Churrasco: React.FC = () => {
                   Inscrições Temporariamente Encerradas
                 </h2>
                 <p className="text-sm text-text-200 dark:text-slate-300 max-w-md mx-auto">
-                  A venda de bilhetes para o churrasco encontra-se suspensa no momento. Fica atento ao nosso Instagram{' '}
+                  A venda de bilhetes para o churrasco encontra-se suspensa no momento. Fica atento
+                  ao nosso Instagram{' '}
                   <a
                     href="https://instagram.com/neeiualg"
                     target="_blank"
@@ -430,7 +452,8 @@ const Churrasco: React.FC = () => {
                       </span>
                     </h2>
                     <p className="text-xs sm:text-sm text-text-200 dark:text-slate-400 mt-1">
-                      A entrada no convívio é livre e aberta a todos. Adquire aqui o teu passe para garantires 1 bifana no pão e 2 copos de bebida.
+                      A entrada no convívio é livre e aberta a todos. Adquire aqui o teu passe para
+                      garantires 1 bifana no pão e 2 copos de bebida.
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
@@ -501,7 +524,8 @@ const Churrasco: React.FC = () => {
                     {/* Número de Aluno (Opcional) */}
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-text-200 dark:text-slate-300 mb-2">
-                        Nº de Aluno UAlg <span className="text-gray-400 font-normal lowercase">(opcional)</span>
+                        Nº de Aluno UAlg{' '}
+                        <span className="text-gray-400 font-normal lowercase">(opcional)</span>
                       </label>
                       <input
                         type="text"

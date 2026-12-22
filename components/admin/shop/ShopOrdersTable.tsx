@@ -220,7 +220,10 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
             </span>
             <div>
               <span className="text-xs font-bold text-white block">
-                {selectedOrderIds.length} {selectedOrderIds.length === 1 ? 'encomenda selecionada' : 'encomendas selecionadas'}
+                {selectedOrderIds.length}{' '}
+                {selectedOrderIds.length === 1
+                  ? 'encomenda selecionada'
+                  : 'encomendas selecionadas'}
               </span>
               <span className="text-[11px] text-slate-400">
                 Altera o estado operacional dos pedidos marcados em simultâneo
@@ -238,13 +241,27 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
                 onChange={(e) => setBulkStatus(e.target.value as OrderStatus)}
                 className="px-3 py-1.5 rounded-xl border border-cyan-500/40 bg-slate-900 text-xs text-white font-medium focus:ring-1 focus:ring-cyan-500 cursor-pointer"
               >
-                <option className="bg-slate-900 text-white" value="confirmed">Confirmada</option>
-                <option className="bg-slate-900 text-white" value="in_production">Em Produção</option>
-                <option className="bg-slate-900 text-white" value="ready_for_pickup">Pronta p/ Levantamento</option>
-                <option className="bg-slate-900 text-white" value="shipped">Enviada via CTT</option>
-                <option className="bg-slate-900 text-white" value="delivered">Entregue</option>
-                <option className="bg-slate-900 text-purple-300 font-bold" value="test">🧪 Teste</option>
-                <option className="bg-slate-900 text-white" value="pending_payment">Pendente Pagamento</option>
+                <option className="bg-slate-900 text-white" value="confirmed">
+                  Confirmada
+                </option>
+                <option className="bg-slate-900 text-white" value="in_production">
+                  Em Produção
+                </option>
+                <option className="bg-slate-900 text-white" value="ready_for_pickup">
+                  Pronta p/ Levantamento
+                </option>
+                <option className="bg-slate-900 text-white" value="shipped">
+                  Enviada via CTT
+                </option>
+                <option className="bg-slate-900 text-white" value="delivered">
+                  Entregue
+                </option>
+                <option className="bg-slate-900 text-purple-300 font-bold" value="test">
+                  🧪 Teste
+                </option>
+                <option className="bg-slate-900 text-white" value="pending_payment">
+                  Pendente Pagamento
+                </option>
               </select>
             </div>
 
@@ -316,8 +333,8 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
                     selectedOrderIds.includes(o.id)
                       ? 'bg-cyan-500/10 dark:bg-cyan-950/40'
                       : o.order_status === 'test'
-                      ? 'bg-purple-50/40 dark:bg-purple-950/20 hover:bg-purple-50/70 dark:hover:bg-purple-950/30'
-                      : 'hover:bg-gray-50/60 dark:hover:bg-slate-900/40'
+                        ? 'bg-purple-50/40 dark:bg-purple-950/20 hover:bg-purple-50/70 dark:hover:bg-purple-950/30'
+                        : 'hover:bg-gray-50/60 dark:hover:bg-slate-900/40'
                   }`}
                 >
                   {/* Checkbox de Seleção */}
@@ -339,7 +356,11 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
                       {o.is_admin_created ? (
                         <span
                           className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40"
-                          title={o.admin_notes ? `Criada por Admin: ${o.admin_notes}` : 'Criada manualmente por um administrador'}
+                          title={
+                            o.admin_notes
+                              ? `Criada por Admin: ${o.admin_notes}`
+                              : 'Criada manualmente por um administrador'
+                          }
                         >
                           <Tag size={10} /> Criada por Admin
                         </span>
@@ -404,7 +425,10 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
                         </span>
                         <div className="space-y-1">
                           {o.bundle_selections.map((bs, idx) => (
-                            <div key={idx} className="flex items-center gap-1.5 text-[11px] font-medium text-slate-800 dark:text-slate-200">
+                            <div
+                              key={idx}
+                              className="flex items-center gap-1.5 text-[11px] font-medium text-slate-800 dark:text-slate-200"
+                            >
                               <span className="font-semibold text-slate-900 dark:text-white line-clamp-1 max-w-[130px]">
                                 {bs.item_name}:
                               </span>
@@ -504,13 +528,48 @@ export const ShopOrdersTable: React.FC<ShopOrdersTableProps> = ({
                         o.order_status
                       )}`}
                     >
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="confirmed">Confirmada</option>
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="in_production">Em Produção</option>
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="ready_for_pickup">Pronta p/ Levantamento</option>
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="shipped">Enviada via CTT</option>
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="delivered">Entregue</option>
-                      <option className="bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 font-bold" value="test">🧪 Teste</option>
-                      <option className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100" value="pending_payment">Pendente Pagamento</option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="confirmed"
+                      >
+                        Confirmada
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="in_production"
+                      >
+                        Em Produção
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="ready_for_pickup"
+                      >
+                        Pronta p/ Levantamento
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="shipped"
+                      >
+                        Enviada via CTT
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="delivered"
+                      >
+                        Entregue
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 font-bold"
+                        value="test"
+                      >
+                        🧪 Teste
+                      </option>
+                      <option
+                        className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
+                        value="pending_payment"
+                      >
+                        Pendente Pagamento
+                      </option>
                     </select>
                   </td>
 

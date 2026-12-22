@@ -40,26 +40,20 @@ describe('OrderTrackerModal', () => {
   };
 
   it('não renderiza conteúdo quando isOpen é false', () => {
-    const { container } = render(
-      <OrderTrackerModal isOpen={false} onClose={vi.fn()} />
-    );
+    const { container } = render(<OrderTrackerModal isOpen={false} onClose={vi.fn()} />);
     expect(container.firstChild).toBeNull();
   });
 
   it('renderiza o formulário de pesquisa quando aberto', () => {
     render(<OrderTrackerModal isOpen={true} onClose={vi.fn()} />);
     expect(screen.getByRole('heading', { name: 'Seguir Encomenda' })).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText('Introduz o código (ex: SW-2026-1234)')
-    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Introduz o código (ex: SW-2026-1234)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Consultar Estado/i })).toBeInTheDocument();
   });
 
   it('pesquisa encomenda e apresenta os detalhes e passos para levantamento no gabinete', async () => {
     const user = userEvent.setup();
-    const fetchSpy = vi
-      .spyOn(shopService, 'fetchOrderStatus')
-      .mockResolvedValue(mockOrderPickup);
+    const fetchSpy = vi.spyOn(shopService, 'fetchOrderStatus').mockResolvedValue(mockOrderPickup);
 
     render(<OrderTrackerModal isOpen={true} onClose={vi.fn()} />);
 
@@ -119,17 +113,9 @@ describe('OrderTrackerModal', () => {
   });
 
   it('carrega automaticamente quando é fornecido um initialOrderId', async () => {
-    const fetchSpy = vi
-      .spyOn(shopService, 'fetchOrderStatus')
-      .mockResolvedValue(mockOrderPickup);
+    const fetchSpy = vi.spyOn(shopService, 'fetchOrderStatus').mockResolvedValue(mockOrderPickup);
 
-    render(
-      <OrderTrackerModal
-        isOpen={true}
-        onClose={vi.fn()}
-        initialOrderId="SW-2026-9876"
-      />
-    );
+    render(<OrderTrackerModal isOpen={true} onClose={vi.fn()} initialOrderId="SW-2026-9876" />);
 
     expect(fetchSpy).toHaveBeenCalledWith('SW-2026-9876');
     await waitFor(() => {

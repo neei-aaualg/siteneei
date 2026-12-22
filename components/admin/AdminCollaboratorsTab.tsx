@@ -103,9 +103,7 @@ export const AdminCollaboratorsTab: React.FC<AdminCollaboratorsTabProps> = ({
             <span className="text-xs font-semibold text-text-200 dark:text-slate-400 uppercase tracking-wider">
               Pendentes
             </span>
-            <div className="text-3xl font-extrabold text-amber-500 mt-1">
-              {pendingCollabCount}
-            </div>
+            <div className="text-3xl font-extrabold text-amber-500 mt-1">{pendingCollabCount}</div>
           </div>
           <div className="w-12 h-12 rounded-xl bg-amber-100/70 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
             <Clock size={24} />
@@ -117,9 +115,7 @@ export const AdminCollaboratorsTab: React.FC<AdminCollaboratorsTabProps> = ({
             <span className="text-xs font-semibold text-text-200 dark:text-slate-400 uppercase tracking-wider">
               Contactados
             </span>
-            <div className="text-3xl font-extrabold text-blue-500 mt-1">
-              {contactedCollabCount}
-            </div>
+            <div className="text-3xl font-extrabold text-blue-500 mt-1">{contactedCollabCount}</div>
           </div>
           <div className="w-12 h-12 rounded-xl bg-blue-100/70 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
             <Mail size={24} />
@@ -176,10 +172,7 @@ export const AdminCollaboratorsTab: React.FC<AdminCollaboratorsTabProps> = ({
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 sm:w-64">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               value={collabSearch}
@@ -292,9 +285,7 @@ export const AdminCollaboratorsTab: React.FC<AdminCollaboratorsTabProps> = ({
                     <div className="h-5 w-px bg-gray-200 dark:bg-slate-700 hidden sm:block" />
 
                     <button
-                      onClick={() =>
-                        onConfirmDelete({ id: collab.id, name: collab.name })
-                      }
+                      onClick={() => onConfirmDelete({ id: collab.id, name: collab.name })}
                       className="p-1.5 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 transition cursor-pointer"
                       title="Eliminar esta candidatura"
                     >
@@ -315,10 +306,7 @@ export const AdminCollaboratorsTab: React.FC<AdminCollaboratorsTabProps> = ({
                     </a>
                   </div>
                   <div className="flex items-center gap-2 truncate">
-                    <Phone
-                      size={14}
-                      className="text-accent-200 dark:text-cyan-400 shrink-0"
-                    />
+                    <Phone size={14} className="text-accent-200 dark:text-cyan-400 shrink-0" />
                     <a
                       href={`tel:${collab.phone}`}
                       className="hover:text-accent-200 dark:hover:text-cyan-400 truncate"

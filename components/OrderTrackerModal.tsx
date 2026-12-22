@@ -80,7 +80,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
       setOrder(null);
       setError(
         err.message ||
-        'Não encontramos nenhuma encomenda com este código. Confirma o email de confirmação ou tenta novamente.'
+          'Não encontramos nenhuma encomenda com este código. Confirma o email de confirmação ou tenta novamente.'
       );
     } finally {
       setLoading(false);
@@ -263,7 +263,10 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
               <Package size={22} />
             </div>
             <div>
-              <h2 id="tracker-title" className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              <h2
+                id="tracker-title"
+                className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white"
+              >
                 Seguir Encomenda
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
@@ -369,7 +372,10 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                   </div>
                   <div>
                     <span className="text-slate-400 block mb-0.5">Artigo</span>
-                    <strong className="text-slate-800 dark:text-slate-200 truncate block" title={order.itemName || 'Sweat Oficial'}>
+                    <strong
+                      className="text-slate-800 dark:text-slate-200 truncate block"
+                      title={order.itemName || 'Sweat Oficial'}
+                    >
                       {order.itemName || 'Sweat Oficial'}
                     </strong>
                   </div>
@@ -418,24 +424,26 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                         {/* Linha de Conexão Vertical */}
                         {!isLast && (
                           <span
-                            className={`absolute left-4 top-9 w-0.5 -ml-px h-[calc(100%-12px)] transition-colors ${isDone
-                              ? 'bg-emerald-500'
-                              : isActive
-                                ? 'bg-gradient-to-b from-cyan-500 to-slate-200 dark:to-slate-800'
-                                : 'bg-slate-200 dark:bg-slate-800'
-                              }`}
+                            className={`absolute left-4 top-9 w-0.5 -ml-px h-[calc(100%-12px)] transition-colors ${
+                              isDone
+                                ? 'bg-emerald-500'
+                                : isActive
+                                  ? 'bg-gradient-to-b from-cyan-500 to-slate-200 dark:to-slate-800'
+                                  : 'bg-slate-200 dark:bg-slate-800'
+                            }`}
                             aria-hidden="true"
                           />
                         )}
 
                         {/* Ícone de Estado */}
                         <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-all z-10 ${isDone
-                            ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                            : isActive
-                              ? 'bg-cyan-600 text-white ring-4 ring-cyan-500/20 shadow-md shadow-cyan-600/30'
-                              : 'bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-400'
-                            }`}
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs transition-all z-10 ${
+                            isDone
+                              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
+                              : isActive
+                                ? 'bg-cyan-600 text-white ring-4 ring-cyan-500/20 shadow-md shadow-cyan-600/30'
+                                : 'bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-400'
+                          }`}
                         >
                           {isDone ? (
                             <Check size={15} className="stroke-[3]" />
@@ -448,10 +456,11 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
                         <div className="flex-1 pt-0.5">
                           <div className="flex items-center gap-2">
                             <span
-                              className={`text-sm font-bold ${isDone || isActive
-                                ? 'text-slate-900 dark:text-white'
-                                : 'text-slate-400 dark:text-slate-500'
-                                }`}
+                              className={`text-sm font-bold ${
+                                isDone || isActive
+                                  ? 'text-slate-900 dark:text-white'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
                             >
                               {step.title}
                             </span>
@@ -510,8 +519,8 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({
               <Package size={36} className="mx-auto text-slate-300 dark:text-slate-700" />
               <p className="text-xs max-w-sm mx-auto">
                 Introduz o identificador da encomenda recebido no teu email de confirmação (ex:{' '}
-                <span className="font-mono text-cyan-600 dark:text-cyan-400">SW-2026-XXXX</span>) para
-                acompanhar os passos de confecção e recolha.
+                <span className="font-mono text-cyan-600 dark:text-cyan-400">SW-2026-XXXX</span>)
+                para acompanhar os passos de confecção e recolha.
               </p>
             </div>
           )}

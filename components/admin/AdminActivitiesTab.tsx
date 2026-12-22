@@ -60,10 +60,7 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
   const [activityFilterStatus, setActivityFilterStatus] = useState<'all' | ActivityStatus>('all');
 
   // Métricas
-  const totalRegistrations = activities.reduce(
-    (acc, a) => acc + (a.registrations?.length || 0),
-    0
-  );
+  const totalRegistrations = activities.reduce((acc, a) => acc + (a.registrations?.length || 0), 0);
   const ongoingCount = activities.filter((a) => a.status === 'ongoing').length;
   const upcomingCount = activities.filter((a) => a.status === 'upcoming').length;
   const completedCount = activities.filter((a) => a.status === 'completed').length;
@@ -171,37 +168,41 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
           <div className="flex flex-wrap gap-1.5">
             <button
               onClick={() => setActivityFilterStatus('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activityFilterStatus === 'all'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activityFilterStatus === 'all'
                   ? 'bg-accent-200 text-white shadow-sm dark:bg-cyan-500 dark:text-slate-950'
                   : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:text-text-100'
-                }`}
+              }`}
             >
               Todas ({activities.length})
             </button>
             <button
               onClick={() => setActivityFilterStatus('ongoing')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activityFilterStatus === 'ongoing'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activityFilterStatus === 'ongoing'
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:text-text-100'
-                }`}
+              }`}
             >
               A Decorrer ({ongoingCount})
             </button>
             <button
               onClick={() => setActivityFilterStatus('upcoming')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activityFilterStatus === 'upcoming'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activityFilterStatus === 'upcoming'
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:text-text-100'
-                }`}
+              }`}
             >
               Futuras ({upcomingCount})
             </button>
             <button
               onClick={() => setActivityFilterStatus('completed')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activityFilterStatus === 'completed'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                activityFilterStatus === 'completed'
                   ? 'bg-slate-700 text-white shadow-sm dark:bg-slate-600'
                   : 'bg-gray-100 dark:bg-slate-800 text-text-200 dark:text-slate-400 hover:text-text-100'
-                }`}
+              }`}
             >
               Concluídas ({completedCount})
             </button>
@@ -232,7 +233,10 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
             )}
 
             <div className="relative min-w-[180px] sm:w-60">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
               <input
                 type="text"
                 placeholder="Pesquisar atividade..."
@@ -250,9 +254,7 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
               className="animate-spin mx-auto text-accent-200 dark:text-cyan-400 mb-3"
               size={32}
             />
-            <p className="text-sm text-text-200 dark:text-slate-400">
-              A carregar atividades...
-            </p>
+            <p className="text-sm text-text-200 dark:text-slate-400">A carregar atividades...</p>
           </div>
         ) : error ? (
           <div className="p-6 bg-red-50 dark:bg-red-950/30 border border-red-200 rounded-2xl text-center text-red-600">
@@ -280,12 +282,13 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
             return (
               <div
                 key={activity.id}
-                className={`bg-white dark:bg-[#0c1724] rounded-2xl border transition-all duration-200 overflow-hidden shadow-sm ${activity.status === 'ongoing'
+                className={`bg-white dark:bg-[#0c1724] rounded-2xl border transition-all duration-200 overflow-hidden shadow-sm ${
+                  activity.status === 'ongoing'
                     ? 'border-emerald-500/40 dark:border-emerald-500/30'
                     : activity.status === 'upcoming'
                       ? 'border-blue-400/40 dark:border-blue-500/30'
                       : 'border-gray-200 dark:border-slate-800 opacity-90'
-                  }`}
+                }`}
               >
                 {/* Cabeçalho do Card da Atividade */}
                 <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
@@ -295,12 +298,13 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
                   >
                     <div className="flex items-center gap-2 mb-2">
                       <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${activity.status === 'ongoing'
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          activity.status === 'ongoing'
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
                             : activity.status === 'upcoming'
                               ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300'
                               : 'bg-gray-100 text-gray-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
+                        }`}
                       >
                         {activity.status === 'ongoing'
                           ? '● A Decorrer'
@@ -354,28 +358,31 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
                     <div className="flex rounded-xl bg-gray-100 dark:bg-slate-800 p-0.5">
                       <button
                         onClick={() => onToggleStatus(activity, 'ongoing')}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${activity.status === 'ongoing'
+                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${
+                          activity.status === 'ongoing'
                             ? 'bg-emerald-600 text-white shadow-sm'
                             : 'text-text-200 dark:text-slate-400 hover:text-text-100'
-                          }`}
+                        }`}
                       >
                         A Decorrer
                       </button>
                       <button
                         onClick={() => onToggleStatus(activity, 'upcoming')}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${activity.status === 'upcoming'
+                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${
+                          activity.status === 'upcoming'
                             ? 'bg-blue-600 text-white shadow-sm'
                             : 'text-text-200 dark:text-slate-400 hover:text-text-100'
-                          }`}
+                        }`}
                       >
                         Futura
                       </button>
                       <button
                         onClick={() => onToggleStatus(activity, 'completed')}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${activity.status === 'completed'
+                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition cursor-pointer ${
+                          activity.status === 'completed'
                             ? 'bg-slate-700 dark:bg-slate-600 text-white shadow-sm'
                             : 'text-text-200 dark:text-slate-400 hover:text-text-100'
-                          }`}
+                        }`}
                       >
                         Concluída
                       </button>
@@ -480,9 +487,7 @@ export const AdminActivitiesTab: React.FC<AdminActivitiesTabProps> = ({
                                   key={reg.id}
                                   className="hover:bg-gray-50/80 dark:hover:bg-slate-800/50 transition"
                                 >
-                                  <td className="py-3 px-4 text-gray-400 font-mono">
-                                    {index + 1}
-                                  </td>
+                                  <td className="py-3 px-4 text-gray-400 font-mono">{index + 1}</td>
                                   <td className="py-3 px-4 font-semibold text-text-100 dark:text-white">
                                     {reg.student_name}
                                   </td>

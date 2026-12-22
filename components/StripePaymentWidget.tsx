@@ -1,11 +1,6 @@
 import React, { useState } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
-import {
-  Elements,
-  PaymentElement,
-  useStripe,
-  useElements,
-} from '@stripe/react-stripe-js';
+import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Lock, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
@@ -121,7 +116,11 @@ function PaymentForm({
             ⚡ Modo de Testes Stripe
           </span>
           <p className="leading-relaxed text-[11px] text-amber-700 dark:text-amber-300/90">
-            Cartão de teste: <span className="font-mono font-bold bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-900 dark:text-amber-200">4242 4242 4242 4242</span> · Data futura · CVC qualquer
+            Cartão de teste:{' '}
+            <span className="font-mono font-bold bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-900 dark:text-amber-200">
+              4242 4242 4242 4242
+            </span>{' '}
+            · Data futura · CVC qualquer
           </p>
         </div>
       )}
@@ -309,8 +308,7 @@ export function StripePaymentWidget({
   if (!stripePromise || !clientSecret) {
     return (
       <div className="flex items-center justify-center py-8 text-slate-400 text-sm gap-2">
-        <Loader2 size={18} className="animate-spin" />
-        A carregar métodos de pagamento...
+        <Loader2 size={18} className="animate-spin" />A carregar métodos de pagamento...
       </div>
     );
   }
@@ -318,13 +316,14 @@ export function StripePaymentWidget({
   // Sandbox sem clientSecret real — mostra widget simulado
   if (
     isSandbox &&
-    (clientSecret.startsWith('pi_sandbox_secret_') ||
-      clientSecret.startsWith('cs_sandbox_secret_'))
+    (clientSecret.startsWith('pi_sandbox_secret_') || clientSecret.startsWith('cs_sandbox_secret_'))
   ) {
     return (
       <div className="space-y-4">
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center">
-          <p className="text-amber-600 dark:text-amber-300 font-semibold text-sm mb-1">⚡ Modo Sandbox</p>
+          <p className="text-amber-600 dark:text-amber-300 font-semibold text-sm mb-1">
+            ⚡ Modo Sandbox
+          </p>
           <p className="text-amber-700 dark:text-amber-200/80 text-xs">
             Em modo sandbox local, o pagamento pode ser simulado diretamente.
           </p>

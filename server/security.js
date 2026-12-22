@@ -1,43 +1,4 @@
-// Limite de pedidos em memória (por endereço IP) — mitigação simples contra
-// força bruta e abuso de endpoints de escrita.
-export function createRateLimiter({ windowMs = 60_000, max = 60 } = {}) {
-  const hits = new Map();
-
-  const cleanup = setInterval(() => {
-    const now = Date.now();
-    for (const [key, record] of hits) {
-      if (now - record.first > windowMs) hits.delete(key);
-    }
-  }, windowMs);
-
-  // Não mantém o processo Node vivo por causa da limpeza.
-  if (typeof cleanup.unref === 'function') cleanup.unref();
-
-  return {
-    check(ip) {
-      const now = Date.now();
-      const record = hits.get(ip);
-
-      if (!record || now - record.first > windowMs) {
-        // Prevenção de crescimento descontrolado da memória em caso de ataques
-        if (hits.size > 10_000) {
-          const oldestKey = hits.keys().next().value;
-          hits.delete(oldestKey);
-        }
-        hits.set(ip, { first: now, count: 1 });
-        return { ok: true, retryAfterSec: null };
-      }
-
-      record.count += 1;
-      if (record.count > max) {
-        return { ok: false, retryAfterSec: Math.ceil(windowMs / 1000) };
-      }
-
-      return { ok: true, retryAfterSec: null };
-    },
-    _size: () => hits.size,
-  };
-}
+import net from 'node:net';
 
 // Cabeçalhos de segurança aplicados a todas as respostas HTTP.
 export function setSecurityHeaders(res) {
@@ -45,6 +6,8 @@ export function setSecurityHeaders(res) {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=*');
+  // HSTS sem includeSubDomains para não afetar subdomínios ainda servidos por HTTP
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   // CSP sem 'unsafe-eval'
   res.setHeader(
     'Content-Security-Policy',
@@ -64,21 +27,46 @@ export function setSecurityHeaders(res) {
   );
 }
 
+const DEFAULT_TRUST_PROXY_HOPS = 1;
+
+/**
+ * Número de proxies de confiança à frente da aplicação (Coolify/Traefik = 1).
+ * TRUST_PROXY=false|0 (legado) desativa a confiança no X-Forwarded-For.
+ */
+function trustedProxyHops() {
+  const legacy = process.env.TRUST_PROXY;
+  if (legacy === 'false' || legacy === '0') return 0;
+  const hops = Number.parseInt(process.env.TRUST_PROXY_HOPS ?? '', 10);
+  return Number.isInteger(hops) && hops >= 0 ? hops : DEFAULT_TRUST_PROXY_HOPS;
+}
+
+function normalizeIp(value) {
+  const ip = String(value || '').trim();
+  const mapped = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mapped && net.isIPv4(mapped[1])) return mapped[1];
+  return net.isIP(ip) ? ip : null;
+}
+
+/**
+ * IP real do cliente. Cada proxy de confiança ACRESCENTA ao fim do X-Forwarded-For o IP
+ * de quem lhe ligou, pelo que só as últimas `hops` entradas são fiáveis; as primeiras
+ * podem ter sido falsificadas pelo cliente.
+ */
 export function clientIp(req) {
-  const trustProxy = process.env.TRUST_PROXY !== 'false' && process.env.TRUST_PROXY !== '0';
+  const socketIp = normalizeIp(req?.socket?.remoteAddress);
+  const hops = trustedProxyHops();
+  const header = req?.headers?.['x-forwarded-for'];
 
-  if (trustProxy && req?.headers && req.headers['x-forwarded-for']) {
-    const raw = req.headers['x-forwarded-for'].toString().split(',')[0].trim();
-    const sanitized = raw.replace(/[^\w.:-]/g, '').slice(0, 64);
-    if (sanitized) return sanitized;
+  if (hops > 0 && header) {
+    const chain = (Array.isArray(header) ? header.join(',') : String(header))
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const candidate = normalizeIp(chain[Math.max(0, chain.length - hops)]);
+    if (candidate) return candidate;
   }
 
-  const socketIp = req?.socket?.remoteAddress;
-  if (socketIp) {
-    return socketIp.replace(/[^\w.:-]/g, '').slice(0, 64);
-  }
-
-  return 'unknown';
+  return socketIp || 'unknown';
 }
 
 /**
@@ -96,8 +84,7 @@ export function getCanonicalAppUrl(req = null) {
     const hostMatch = rawHost.match(/^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/);
     if (hostMatch) {
       const proto =
-        req.headers['x-forwarded-proto'] === 'https' ||
-          req.connection?.encrypted
+        req.headers['x-forwarded-proto'] === 'https' || req.connection?.encrypted
           ? 'https'
           : 'http';
       return `${proto}://${hostMatch[0]}`;
@@ -106,4 +93,3 @@ export function getCanonicalAppUrl(req = null) {
 
   return 'https://neei.online';
 }
-

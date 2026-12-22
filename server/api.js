@@ -19,7 +19,7 @@ import {
 } from './db.js';
 import { authenticateAdmin, verifyAdminToken } from './auth.js';
 
-export function readRawBody(req) {
+export function readRawBody(req, maxBytes = 2e6) {
   if (typeof req.rawBody === 'string') {
     return Promise.resolve(req.rawBody);
   }
@@ -30,7 +30,7 @@ export function readRawBody(req) {
     let raw = '';
     req.on('data', (chunk) => {
       raw += chunk;
-      if (raw.length > 2e6) {
+      if (raw.length > maxBytes) {
         const err = new Error('Payload too large');
         err.statusCode = 413;
         req.destroy();

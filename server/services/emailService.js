@@ -1,8 +1,23 @@
 import nodemailer from 'nodemailer';
+import { logError, logInfo } from '../logger.js';
 
 function cleanEnvVal(val) {
   if (!val) return '';
-  return String(val).trim().replace(/^['"]|['"]$/g, '');
+  return String(val)
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
+}
+
+/**
+ * Escapa texto para inclusão segura em HTML (dados introduzidos pelos clientes).
+ */
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 let transporter = null;
@@ -24,28 +39,32 @@ export function getTransporter() {
       host,
       port,
       secure: port === 465,
+      // Sem 465 (TLS implícito), exige STARTTLS: falha em vez de enviar credenciais em claro
+      requireTLS: port !== 465,
       auth: { user, pass },
       tls: {
-        rejectUnauthorized: false, // Permite certificados institucionais / STARTTLS com segurança
+        // Verifica o certificado do servidor SMTP (evita MITM sobre as credenciais).
+        // Só para servidores com certificado próprio: SMTP_TLS_INSECURE=true.
+        rejectUnauthorized: cleanEnvVal(process.env.SMTP_TLS_INSECURE) !== 'true',
       },
     });
     cachedConfigKey = currentKey;
-    console.log(`[EMAIL] Transporte SMTP ativo configurado para ${host}:${port} (${user})`);
+    logInfo(`[EMAIL] Transporte SMTP ativo configurado para ${host}:${port} (${user})`);
   } else {
     // Modo Dry-run / Sandbox em desenvolvimento
     transporter = {
       sendMail: async (mailOptions) => {
-        console.log('---------------------------------------------------------');
-        console.log(`[EMAIL SIMULADO (DRY-RUN)] Para: ${mailOptions.to}`);
-        console.log(`Assunto: ${mailOptions.subject}`);
-        console.log(`De: ${mailOptions.from}`);
-        console.log('Corpo do email gerado com sucesso (HTML & Texto Simples).');
-        console.log('---------------------------------------------------------');
+        logInfo('---------------------------------------------------------');
+        logInfo(`[EMAIL SIMULADO (DRY-RUN)] Para: ${mailOptions.to}`);
+        logInfo(`Assunto: ${mailOptions.subject}`);
+        logInfo(`De: ${mailOptions.from}`);
+        logInfo('Corpo do email gerado com sucesso (HTML & Texto Simples).');
+        logInfo('---------------------------------------------------------');
         return { messageId: `mock-${Date.now()}` };
       },
     };
     cachedConfigKey = 'dry-run';
-    console.log('[EMAIL] Credenciais SMTP não configuradas no .env. Ativo em modo DRY-RUN / Log.');
+    logInfo('[EMAIL] Credenciais SMTP não configuradas no .env. Ativo em modo DRY-RUN / Log.');
   }
 
   return transporter;
@@ -97,7 +116,7 @@ export async function sendOrderConfirmationEmail(order) {
   }
 
   const cleanName = (order.student_name || 'Estudante').trim();
-  const cleanEmail = (order.student_email || '').trim().toLowerCase();
+  const cleanEmail = String(order.student_email).trim().toLowerCase();
   const isShipping = order.delivery_type === 'shipping';
 
   const addressLine = order.shipping_address || 'Morada não especificada';
@@ -116,9 +135,7 @@ export async function sendOrderConfirmationEmail(order) {
   const orderColor = order.color || 'Preto';
   const orderSize = order.size || 'M';
 
-  const smtpFrom =
-    cleanEnvVal(process.env.SMTP_FROM) ||
-    'NEEI · AAUAlg <neei@aaualg.pt>';
+  const smtpFrom = cleanEnvVal(process.env.SMTP_FROM) || 'NEEI · AAUAlg <neei@aaualg.pt>';
 
   const itemName = order.item_name || 'Sweat Oficial Engenharia Informática 2026';
   const hasBundle = Boolean(order.bundle_selections && order.bundle_selections.length > 0);
@@ -166,19 +183,29 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
 ============================================================
 `.trim();
 
+  // Todos os dados vindos do cliente são escapados antes de entrar no HTML
+  const safe = {
+    name: escapeHtml(cleanName),
+    itemName: escapeHtml(itemName),
+    orderId: escapeHtml(order.id),
+    size: escapeHtml(orderSize),
+    color: escapeHtml(orderColor),
+    deliveryText: escapeHtml(deliveryText),
+  };
+
   const bundleHtmlDetails = hasBundle
     ? `
       <div style="margin-top: 4px; font-size: 11px; color: #475569; text-align: right; line-height: 1.5;">
         ${order.bundle_selections
-      .map(
-        (b) => `
+          .map(
+            (b) => `
           <div>
-            <strong>${b.item_name}:</strong> 
-            <span style="background-color: #0284c7; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">${b.size}</span> · ${b.color}
+            <strong>${escapeHtml(b.item_name)}:</strong> 
+            <span style="background-color: #0284c7; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">${escapeHtml(b.size)}</span> · ${escapeHtml(b.color)}
           </div>
         `
-      )
-      .join('')}
+          )
+          .join('')}
       </div>
     `
     : '';
@@ -231,27 +258,27 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
               </table>
 
               <h1 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 12px 0;">
-                Olá, ${cleanName}!
+                Olá, ${safe.name}!
               </h1>
 
               <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 24px 0;">
-                Muito obrigado pela tua compra! O teu pagamento foi recebido com sucesso e o teu artigo <strong style="color: #0f172a;">${itemName}</strong> já está reservado no sistema.
+                Muito obrigado pela tua compra! O teu pagamento foi recebido com sucesso e o teu artigo <strong style="color: #0f172a;">${safe.itemName}</strong> já está reservado no sistema.
               </p>
 
               <!-- Tabela Resumo do Pedido -->
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f8fafc" style="width: 100%; background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Nº de Encomenda:</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #0284c7; font-weight: 800; font-family: monospace; text-align: right; border-bottom: 1px solid #e2e8f0;">${order.id}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #0284c7; font-weight: 800; font-family: monospace; text-align: right; border-bottom: 1px solid #e2e8f0;">${safe.orderId}</td>
                 </tr>
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Artigo:</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${itemName}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${safe.itemName}</td>
                 </tr>
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Tamanho / Cor:</td>
                   <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">
-                    <span style="background-color: #0284c7; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 800;">${orderSize}</span> · ${orderColor}
+                    <span style="background-color: #0284c7; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 800;">${safe.size}</span> · ${safe.color}
                     ${bundleHtmlDetails}
                   </td>
                 </tr>
@@ -265,11 +292,15 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
                     ${Number(formattedShipping) > 0 ? `${formattedShipping}€ (Envio CTT)` : 'Grátis (Gabinete)'}
                   </td>
                 </tr>
-                ${Number(formattedPaymentFee) > 0 ? `
+                ${
+                  Number(formattedPaymentFee) > 0
+                    ? `
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Taxa de Processamento (0,25€ + 1,5%):</td>
                   <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${formattedPaymentFee}€</td>
-                </tr>` : ''}
+                </tr>`
+                    : ''
+                }
                 <tr>
                   <td bgcolor="#0b192c" style="padding: 16px; font-size: 15px; color: #ffffff; font-weight: 700; background-color: #0b192c; border-bottom-left-radius: 12px;">Total Pago:</td>
                   <td bgcolor="#0b192c" style="padding: 16px; font-size: 20px; color: #38bdf8; font-weight: 900; background-color: #0b192c; text-align: right; border-bottom-right-radius: 12px;">${formattedAmount}€</td>
@@ -284,7 +315,7 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
                       📦 Modalidade de Entrega Escolhida
                     </div>
                     <div style="font-size: 13px; line-height: 1.5; color: #134e4a; font-weight: 700; margin-bottom: 8px;">
-                      ${deliveryText}
+                      ${safe.deliveryText}
                     </div>
                     <div style="font-size: 12.5px; line-height: 1.5; color: #042f2e;">
                       Assim que o lote de confeção estiver pronto, enviaremos nova notificação por email e através do nosso Instagram com os horários de recolha no Gabinete do NEEI ou com o código de envio registado dos CTT.
@@ -349,12 +380,10 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
 
   try {
     const info = await transport.sendMail(mailOptions);
-    console.log(
-      `[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`
-    );
+    logInfo(`[EMAIL] Email de confirmação enviado para ${cleanEmail} (ID: ${info.messageId})`);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error(`[EMAIL ERROR] Falha ao enviar email para ${cleanEmail}:`, error);
+    logError(`[EMAIL ERROR] Falha ao enviar email para ${cleanEmail}:`, error);
     return { success: false, error: error.message };
   }
 }

@@ -26,9 +26,7 @@ export const ConfirmDeleteRegistrationModal: React.FC<ConfirmDeleteRegistrationM
         <div className="bg-white dark:bg-[#0c1724] rounded-2xl border border-gray-200 dark:border-slate-800 p-6 max-w-md w-full shadow-2xl space-y-4">
           <div className="flex items-center gap-3 text-red-500">
             <AlertCircle size={24} />
-            <h3 className="text-lg font-bold text-text-100 dark:text-white">
-              Remover Inscrição
-            </h3>
+            <h3 className="text-lg font-bold text-text-100 dark:text-white">Remover Inscrição</h3>
           </div>
           <p className="text-sm text-text-200 dark:text-slate-300">
             Tens a certeza de que pretendes remover a inscrição de{' '}
@@ -76,14 +74,12 @@ export const ConfirmDeleteActivityModal: React.FC<ConfirmDeleteActivityModalProp
         <div className="bg-white dark:bg-[#0c1724] rounded-2xl border border-gray-200 dark:border-slate-800 p-6 max-w-md w-full shadow-2xl space-y-4">
           <div className="flex items-center gap-3 text-red-500">
             <AlertCircle size={24} />
-            <h3 className="text-lg font-bold text-text-100 dark:text-white">
-              Eliminar Atividade
-            </h3>
+            <h3 className="text-lg font-bold text-text-100 dark:text-white">Eliminar Atividade</h3>
           </div>
           <p className="text-sm text-text-200 dark:text-slate-300">
             Tens a certeza de que pretendes eliminar definitivamente esta atividade
-            {activityTitle ? ` (${activityTitle})` : ''} e todas as respetivas inscrições?
-            Esta ação não pode ser revertida.
+            {activityTitle ? ` (${activityTitle})` : ''} e todas as respetivas inscrições? Esta ação
+            não pode ser revertida.
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <button
@@ -133,8 +129,8 @@ export const ConfirmDeleteCollaboratorModal: React.FC<ConfirmDeleteCollaboratorM
           </div>
           <p className="text-sm text-text-200 dark:text-slate-300">
             Tens a certeza de que pretendes eliminar a candidatura de{' '}
-            <strong className="text-text-100 dark:text-white">{data.name}</strong>? Esta
-            ação é irreversível.
+            <strong className="text-text-100 dark:text-white">{data.name}</strong>? Esta ação é
+            irreversível.
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <button
@@ -185,9 +181,9 @@ export const ConfirmDeleteJobModal: React.FC<ConfirmDeleteJobModalProps> = ({
           </div>
           <p className="text-sm text-text-200 dark:text-slate-300">
             Tens a certeza de que pretendes eliminar a oferta{' '}
-            <strong className="text-text-100 dark:text-white">"{data.title}"</strong> da
-            empresa <strong className="text-text-100 dark:text-white">{data.company}</strong>?
-            Esta ação é irreversível.
+            <strong className="text-text-100 dark:text-white">"{data.title}"</strong> da empresa{' '}
+            <strong className="text-text-100 dark:text-white">{data.company}</strong>? Esta ação é
+            irreversível.
           </p>
           <div className="flex justify-end gap-3 pt-2">
             <button
