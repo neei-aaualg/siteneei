@@ -147,7 +147,9 @@ const ChurrascoAdmin: React.FC = () => {
           if (typeof navigator !== 'undefined' && navigator.vibrate) {
             navigator.vibrate(100);
           }
-        } catch {}
+        } catch {
+          // Vibração não suportada neste dispositivo: ignorar.
+        }
       } else {
         setActiveOrder(null);
         setTicketError('Código QR não encontrado ou inválido.');
@@ -234,7 +236,9 @@ const ChurrascoAdmin: React.FC = () => {
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
           navigator.vibrate(action === 'serve' ? [80, 50, 80] : 50);
         }
-      } catch {}
+      } catch {
+        // Vibração não suportada neste dispositivo: ignorar.
+      }
     } catch (err: any) {
       setActionFeedback(`Erro: ${err.message || 'Falha ao atualizar consumo.'}`);
     } finally {
