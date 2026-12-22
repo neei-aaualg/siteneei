@@ -8,17 +8,14 @@ import { safeEqual } from './auth.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DB_PATH = process.env.DATABASE_PATH || path.resolve(__dirname, '../data/activities.db');
-
-// Assegura que o diretório da base de dados existe
-const dbDir = path.dirname(DB_PATH);
-try {
-  if (!fs.existsSync(dbDir)) {
-    fs.mkdirSync(dbDir, { recursive: true });
-  }
-} catch (err) {
-  console.error(`[DB ERROR] Não foi possível verificar/criar a pasta ${dbDir}:`, err);
+export function resolveDatabasePath(env = process.env) {
+  return env.DATABASE_PATH || path.resolve(__dirname, '../data/activities.db');
 }
+
+const DB_PATH = resolveDatabasePath();
+
+// Assegura que o diretório da base de dados existe (falha cedo e com erro claro se não for possível)
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
 console.log(`[DB] Base de dados ativa em: ${DB_PATH}`);
 
@@ -754,24 +751,30 @@ if (count === 0) {
 }
 
 /**
+ * Interpreta datas de atividades no formato YYYY-MM-DD (com sufixo opcional) ou DD-MM-YYYY.
+ * Devolve o início desse dia (hora local) deslocado de `offsetDays`, ou null se inválida.
+ */
+function activityDayStart(dateStr, offsetDays = 0) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const clean = dateStr.trim();
+  const dmy = /^(\d{2})-(\d{2})-(\d{4})$/.exec(clean);
+  const parts = dmy ? [dmy[3], dmy[2], dmy[1]] : /^(\d{4})-(\d{2})-(\d{2})/.exec(clean)?.slice(1);
+  if (!parts) return null;
+  const [year, month, day] = parts.map(Number);
+  return new Date(year, month - 1, day + offsetDays, 0, 0, 0, 0);
+}
+
+const toDate = (value) => (value instanceof Date ? value : new Date(value));
+
+/**
  * Verifica se uma data (YYYY-MM-DD ou DD-MM-YYYY) ocorre na mesma semana da data de referência (segunda-feira a domingo)
  */
 export function isDateInCurrentWeek(dateStr, referenceDate = new Date()) {
-  if (!dateStr || typeof dateStr !== 'string') return false;
-  const cleanDate = dateStr.trim();
-  let isoDate = cleanDate;
-  if (/^\d{2}-\d{2}-\d{4}$/.test(cleanDate)) {
-    const [d, m, y] = cleanDate.split('-');
-    isoDate = `${y}-${m}-${d}`;
-  }
-  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return false;
-  const target = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00`);
-  if (isNaN(target.getTime())) return false;
+  const target = activityDayStart(dateStr);
+  if (!target) return false;
 
-  const now = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
-  const dayOfWeek = now.getDay(); // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
-  const distanceToMonday = (dayOfWeek + 6) % 7;
+  const now = toDate(referenceDate);
+  const distanceToMonday = (now.getDay() + 6) % 7; // 0 = Domingo, 1 = Segunda, ...
 
   const monday = new Date(now);
   monday.setDate(now.getDate() - distanceToMonday);
@@ -790,26 +793,8 @@ export function isDateInCurrentWeek(dateStr, referenceDate = new Date()) {
  * (ex.: evento a 2026-09-28 -> passa a concluída a 2026-09-29 às 00:00:00).
  */
 export function hasPassedOneDayAfterExecution(dateStr, referenceDate = new Date()) {
-  if (!dateStr || typeof dateStr !== 'string') return false;
-  const cleanDate = dateStr.trim();
-  let isoDate = cleanDate;
-  if (/^\d{2}-\d{2}-\d{4}$/.test(cleanDate)) {
-    const [d, m, y] = cleanDate.split('-');
-    isoDate = `${y}-${m}-${d}`;
-  }
-  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return false;
-
-  const year = parseInt(match[1], 10);
-  const monthIndex = parseInt(match[2], 10) - 1;
-  const day = parseInt(match[3], 10);
-
-  // Início do dia seguinte ao dia de execução
-  const nextDayStart = new Date(year, monthIndex, day + 1, 0, 0, 0, 0);
-  if (isNaN(nextDayStart.getTime())) return false;
-
-  const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
-  return ref >= nextDayStart;
+  const nextDayStart = activityDayStart(dateStr, 1);
+  return Boolean(nextDayStart) && toDate(referenceDate) >= nextDayStart;
 }
 
 /**
@@ -817,25 +802,8 @@ export function hasPassedOneDayAfterExecution(dateStr, referenceDate = new Date(
  * Retorna true se a data de referência já for igual ou posterior ao início do dia especificado (00:00:00).
  */
 export function hasReachedDate(dateStr, referenceDate = new Date()) {
-  if (!dateStr || typeof dateStr !== 'string') return false;
-  const cleanDate = dateStr.trim();
-  let isoDate = cleanDate;
-  if (/^\d{2}-\d{2}-\d{4}$/.test(cleanDate)) {
-    const [d, m, y] = cleanDate.split('-');
-    isoDate = `${y}-${m}-${d}`;
-  }
-  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return false;
-
-  const year = parseInt(match[1], 10);
-  const monthIndex = parseInt(match[2], 10) - 1;
-  const day = parseInt(match[3], 10);
-
-  const dayStart = new Date(year, monthIndex, day, 0, 0, 0, 0);
-  if (isNaN(dayStart.getTime())) return false;
-
-  const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
-  return ref >= dayStart;
+  const dayStart = activityDayStart(dateStr);
+  return Boolean(dayStart) && toDate(referenceDate) >= dayStart;
 }
 
 /**
@@ -1303,22 +1271,27 @@ export function updateCollaboratorStatus(id, status, notes) {
     throw err;
   }
 
-  if (status && notes !== undefined) {
-    const stmt = db.prepare(
-      'UPDATE collaborator_applications SET status = ?, notes = ? WHERE id = ?'
-    );
-    const res = stmt.run(status, notes, id);
-    return res.changes > 0;
-  } else if (status) {
-    const stmt = db.prepare('UPDATE collaborator_applications SET status = ? WHERE id = ?');
-    const res = stmt.run(status, id);
-    return res.changes > 0;
-  } else if (notes !== undefined) {
-    const stmt = db.prepare('UPDATE collaborator_applications SET notes = ? WHERE id = ?');
-    const res = stmt.run(notes, id);
-    return res.changes > 0;
+  return updateStatusAndNotes('collaborator_applications', id, status, notes);
+}
+
+/**
+ * Atualiza estado e/ou notas de uma candidatura ou vaga (tabela interna, nunca do utilizador).
+ */
+function updateStatusAndNotes(table, id, status, notes) {
+  const sets = [];
+  const params = [];
+  if (status) {
+    sets.push('status = ?');
+    params.push(status);
   }
-  return false;
+  if (notes !== undefined) {
+    sets.push('notes = ?');
+    params.push(notes);
+  }
+  if (sets.length === 0) return false;
+  return (
+    db.prepare(`UPDATE ${table} SET ${sets.join(', ')} WHERE id = ?`).run(...params, id).changes > 0
+  );
 }
 
 /**
@@ -1457,20 +1430,7 @@ export function updateJobOfferStatus(id, status, notes) {
     throw err;
   }
 
-  if (status && notes !== undefined) {
-    const stmt = db.prepare('UPDATE job_offers SET status = ?, notes = ? WHERE id = ?');
-    const res = stmt.run(status, notes, id);
-    return res.changes > 0;
-  } else if (status) {
-    const stmt = db.prepare('UPDATE job_offers SET status = ? WHERE id = ?');
-    const res = stmt.run(status, id);
-    return res.changes > 0;
-  } else if (notes !== undefined) {
-    const stmt = db.prepare('UPDATE job_offers SET notes = ? WHERE id = ?');
-    const res = stmt.run(notes, id);
-    return res.changes > 0;
-  }
-  return false;
+  return updateStatusAndNotes('job_offers', id, status, notes);
 }
 
 /**
