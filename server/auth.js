@@ -7,18 +7,23 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const activeSessions = new Map();
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
-// Chave aleatória por processo para o HMAC de comparação (não é armazenamento de senhas).
-const COMPARE_KEY = crypto.randomBytes(32);
+// Tamanho fixo das comparações: senhas e tokens maiores do que isto são sempre rejeitados.
+const MAX_COMPARE_BYTES = 1024;
 
 /**
- * Compara duas strings em tempo constante (independente do comprimento): ambos os valores
- * passam por um HMAC com chave secreta, o que dá digests de tamanho fixo para o
- * timingSafeEqual sem expor o comprimento nem permitir pré-cálculo.
+ * Compara duas strings em tempo constante, independente do comprimento e do conteúdo:
+ * ambos os valores são copiados para buffers de tamanho fixo e comparados com
+ * timingSafeEqual. O comprimento real só é verificado depois, sem atalhos.
  */
 export function safeEqual(a, b) {
-  const digestA = crypto.createHmac('sha256', COMPARE_KEY).update(String(a)).digest();
-  const digestB = crypto.createHmac('sha256', COMPARE_KEY).update(String(b)).digest();
-  return crypto.timingSafeEqual(digestA, digestB);
+  const bufA = Buffer.from(String(a), 'utf8');
+  const bufB = Buffer.from(String(b), 'utf8');
+  const padA = Buffer.alloc(MAX_COMPARE_BYTES);
+  const padB = Buffer.alloc(MAX_COMPARE_BYTES);
+  bufA.copy(padA);
+  bufB.copy(padB);
+  const sameContent = crypto.timingSafeEqual(padA, padB);
+  return sameContent && bufA.length === bufB.length && bufA.length <= MAX_COMPARE_BYTES;
 }
 
 /**

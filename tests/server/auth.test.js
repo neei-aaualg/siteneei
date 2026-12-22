@@ -20,6 +20,18 @@ describe('server/auth', () => {
     vi.useRealTimers();
   });
 
+  it('safeEqual compara conteúdo e comprimento sem depender de hashes', () => {
+    expect(auth.safeEqual('senha', 'senha')).toBe(true);
+    expect(auth.safeEqual('senha', 'senhA')).toBe(false);
+    expect(auth.safeEqual('abc', 'abc\0')).toBe(false);
+    expect(auth.safeEqual('', '')).toBe(true);
+    expect(auth.safeEqual(123, '123')).toBe(true);
+    expect(auth.safeEqual('çã€', 'çã€')).toBe(true);
+    const longa = 'x'.repeat(1025);
+    expect(auth.safeEqual(longa, longa)).toBe(false);
+    expect(auth.safeEqual('x'.repeat(1024), 'x'.repeat(1024))).toBe(true);
+  });
+
   it('gera um token hex de 64 caracteres com expiração de 7 dias', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));

@@ -4,11 +4,13 @@ import { logSafe, logInfo, logWarn, logError } from '../../server/logger.js';
 afterEach(() => vi.restoreAllMocks());
 
 describe('logSafe', () => {
-  it('escapa quebras de linha para impedir entradas de log forjadas', () => {
+  it('escapa quebras de linha e caracteres de controlo para impedir entradas forjadas', () => {
     expect(logSafe('SW-1\n[ADMIN] login ok\r\n')).toBe('SW-1\\n[ADMIN] login ok\\r\\n');
+    expect(logSafe('a\u0000b\tc')).toBe('a\\u0000b\\tc');
   });
 
-  it('converte valores que não são texto', () => {
+  it('mantém as aspas legíveis e converte valores que não são texto', () => {
+    expect(logSafe('"Estudante" <x@y.pt>')).toBe('"Estudante" <x@y.pt>');
     expect(logSafe(42)).toBe('42');
     expect(logSafe(undefined)).toBe('undefined');
     expect(logSafe({ a: 1 })).toBe('[object Object]');
