@@ -6,6 +6,10 @@ import fs from 'node:fs';
 const REGISTRY = 'https://registry.npmjs.org/';
 // Aliases npm legítimos (`"x": "npm:y@..."`), na forma "chave no lockfile" -> "pacote real".
 const ALLOWED_ALIASES = new Map();
+// Validação estrita antes de construir o URL esperado (impede `../`, `?`, `#`, etc.).
+const NAME_RE = /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*$/;
+const VERSION_RE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+const SHA512_RE = /^sha512-[A-Za-z0-9+/]{86}==$/;
 
 const errors = [];
 
@@ -19,7 +23,12 @@ if (lockfileVersion < 2 || !packages) {
 }
 
 for (const [key, pkg] of Object.entries(packages ?? {})) {
-  if (key === '' || pkg.link) continue; // raiz do projeto e workspaces/links locais
+  if (key === '') continue; // raiz do projeto
+  if (pkg.link) {
+    // O projeto não usa workspaces nem links locais.
+    errors.push(`${key}: link não autorizado (${pkg.resolved})`);
+    continue;
+  }
 
   const installedAs = key.slice(key.lastIndexOf('node_modules/') + 'node_modules/'.length);
   const name = pkg.name ?? installedAs;
@@ -27,12 +36,21 @@ for (const [key, pkg] of Object.entries(packages ?? {})) {
     errors.push(`${key}: alias não autorizado para ${name}`);
   }
 
+  if (!NAME_RE.test(name) || !NAME_RE.test(installedAs)) {
+    errors.push(`${key}: nome de pacote inválido (${name})`);
+    continue;
+  }
+  if (typeof pkg.version !== 'string' || !VERSION_RE.test(pkg.version)) {
+    errors.push(`${key}: versão inválida (${pkg.version})`);
+    continue;
+  }
+
   const basename = name.startsWith('@') ? name.split('/')[1] : name;
   const expected = `${REGISTRY}${name}/-/${basename}-${pkg.version}.tgz`;
-  if (pkg.resolved !== expected) {
+  if (pkg.resolved !== expected || new URL(expected).href !== expected) {
     errors.push(`${key}: resolved ${pkg.resolved} (esperado ${expected})`);
   }
-  if (!pkg.integrity?.startsWith('sha512-')) {
+  if (typeof pkg.integrity !== 'string' || !SHA512_RE.test(pkg.integrity)) {
     errors.push(`${key}: integridade ausente ou fraca (${pkg.integrity})`);
   }
 }
