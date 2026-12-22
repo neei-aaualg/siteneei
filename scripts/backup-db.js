@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isMainModule } from './cli.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -14,11 +15,15 @@ const __dirname = path.dirname(__filename);
  * @param {string} [options.sourcePath] Caminho para a base de dados de origem.
  * @param {string} [options.targetPath] Caminho para o ficheiro de backup de destino.
  * @param {boolean} [options.verbose] Se deve imprimir mensagens na consola.
+ * @param {string} [options.backupDir] Pasta usada quando não é indicado targetPath.
+ * @param {Function} [options.openDb] Fábrica de ligações SQLite (injetável em testes).
  */
 export function createBackup({
   sourcePath = process.env.DATABASE_PATH || path.resolve(__dirname, '../data/activities.db'),
   targetPath = undefined,
   verbose = true,
+  backupDir = path.resolve(__dirname, '../data/backups'),
+  openDb = (file, options = {}) => new DatabaseSync(file, options),
 } = {}) {
   const startTime = Date.now();
 
@@ -28,24 +33,15 @@ export function createBackup({
 
   // Se não for especificado caminho de destino, gera um timestamped em data/backups/
   if (!targetPath) {
-    const backupDir = path.resolve(__dirname, '../data/backups');
-    if (!fs.existsSync(backupDir)) {
-      fs.mkdirSync(backupDir, { recursive: true });
-    }
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
     targetPath = path.join(backupDir, `activities-snapshot-${timestamp}.db`);
   }
 
   // Assegura que o diretório de destino existe
-  const targetDir = path.dirname(targetPath);
-  if (!fs.existsSync(targetDir)) {
-    fs.mkdirSync(targetDir, { recursive: true });
-  }
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
 
   // Se o ficheiro de destino já existir, remove-o previamente para o VACUUM INTO não falhar
-  if (fs.existsSync(targetPath)) {
-    fs.unlinkSync(targetPath);
-  }
+  fs.rmSync(targetPath, { force: true });
 
   if (verbose) {
     console.log(`[BACKUP] A iniciar snapshot atómico...`);
@@ -56,18 +52,12 @@ export function createBackup({
   // Executa snapshot via VACUUM INTO
   let sourceDb;
   try {
-    sourceDb = new DatabaseSync(sourcePath);
+    sourceDb = openDb(sourcePath);
     // Escapa apóstrofos no caminho para evitar injeção
     const safeTargetPath = targetPath.replace(/'/g, "''");
     sourceDb.exec(`VACUUM INTO '${safeTargetPath}';`);
   } finally {
-    if (sourceDb) {
-      try {
-        sourceDb.close();
-      } catch (e) {
-        // Ignora erro no fecho
-      }
-    }
+    sourceDb?.close();
   }
 
   // Verifica se o ficheiro foi criado
@@ -80,7 +70,7 @@ export function createBackup({
   // Valida a integridade do ficheiro exportado
   let checkDb;
   try {
-    checkDb = new DatabaseSync(targetPath, { readOnly: true });
+    checkDb = openDb(targetPath, { readOnly: true });
     const checkResult = checkDb.prepare('PRAGMA integrity_check;').all();
     const isOk =
       Array.isArray(checkResult) &&
@@ -89,23 +79,13 @@ export function createBackup({
 
     if (!isOk) {
       // Remove ficheiro corrompido
-      try {
-        fs.unlinkSync(targetPath);
-      } catch (e) {
-        // Ignora
-      }
+      fs.rmSync(targetPath, { force: true });
       throw new Error(
         `[BACKUP ERROR] Falha na verificação de integridade do snapshot: ${JSON.stringify(checkResult)}`
       );
     }
   } finally {
-    if (checkDb) {
-      try {
-        checkDb.close();
-      } catch (e) {
-        // Ignora
-      }
-    }
+    checkDb?.close();
   }
 
   const stats = fs.statSync(targetPath);
@@ -130,27 +110,30 @@ export function createBackup({
   return result;
 }
 
-// Execução direta via CLI: `node scripts/backup-db.js [targetPath] [--json]`
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
-  const args = process.argv.slice(2);
+/**
+ * Execução via CLI: `node scripts/backup-db.js [targetPath] [--json]`.
+ * Devolve o código de saída do processo.
+ */
+export function runCli(
+  args,
+  { backup = createBackup, log = console.log, error = console.error } = {}
+) {
   const jsonMode = args.includes('--json');
   const targetArg = args.find((a) => !a.startsWith('--'));
 
   try {
-    const res = createBackup({
-      targetPath: targetArg,
-      verbose: !jsonMode,
-    });
-    if (jsonMode) {
-      console.log(JSON.stringify(res));
-    }
-    process.exit(0);
+    const res = backup({ targetPath: targetArg, verbose: !jsonMode });
+    if (jsonMode) log(JSON.stringify(res));
+    return 0;
   } catch (err) {
-    if (jsonMode) {
-      console.error(JSON.stringify({ ok: false, error: err.message }));
-    } else {
-      console.error(err.message);
-    }
-    process.exit(1);
+    error(jsonMode ? JSON.stringify({ ok: false, error: err.message }) : err.message);
+    return 1;
   }
 }
+
+export function main({ argv = process.argv, exit = process.exit, ...deps } = {}) {
+  if (!isMainModule(import.meta.url, argv[1])) return;
+  exit(runCli(argv.slice(2), deps));
+}
+
+main();
