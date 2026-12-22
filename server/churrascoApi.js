@@ -155,7 +155,9 @@ async function syncPendingChurrascoOrdersWithStripe() {
           AND datetime(created_at) < datetime('now', '-2 hours')
       `
       ).run();
-    } catch {}
+    } catch {
+      // Tabela indisponível: a sincronização é best-effort.
+    }
   } catch (err) {
     console.warn('[CHURRASCO SYNC WARN] Falha ao sincronizar pedidos pendentes:', err.message);
   }
@@ -300,7 +302,9 @@ export async function sendChurrascoTicketEmail(order, options = {}) {
     if (!force) {
       try {
         releaseChurrascoOrderEmail(orderId);
-      } catch (_) {}
+      } catch {
+        // Libertar o lock é best-effort; o erro original já foi registado.
+      }
     }
     return { success: false, error: err.message };
   } finally {
@@ -391,7 +395,9 @@ export async function handleChurrascoApi(req, res, pathname, searchParams) {
             sessionResult.sessionId,
             order.id
           );
-        } catch {}
+        } catch {
+          // Sem payment_ref a confirmação usa o sessionId devolvido ao cliente.
+        }
       }
 
       return sendJson(res, 201, {

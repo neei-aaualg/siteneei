@@ -507,7 +507,9 @@ try {
           newColorImagesStr = JSON.stringify(colorMap);
           updated = true;
         }
-      } catch (e) {}
+      } catch {
+        // color_images com JSON inválido: manter valor original.
+      }
     }
 
     if (updated) {
@@ -2128,7 +2130,7 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
 
   if (isBundle && campaign.bundle_items && campaign.bundle_items.length > 0) {
     const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
-    let parsedSelections = [];
+    let parsedSelections;
     try {
       parsedSelections =
         typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
@@ -2816,7 +2818,9 @@ export function getShopSummaryStats() {
           typeof order.bundle_selections === 'string'
             ? JSON.parse(order.bundle_selections)
             : order.bundle_selections;
-      } catch {}
+      } catch {
+        // JSON inválido: tratar como encomenda sem pack.
+      }
     }
 
     if (Array.isArray(bundle) && bundle.length > 0) {
@@ -2885,7 +2889,9 @@ export function getFactoryExportData() {
           typeof o.bundle_selections === 'string'
             ? JSON.parse(o.bundle_selections)
             : o.bundle_selections;
-      } catch {}
+      } catch {
+        // JSON inválido: tratar como encomenda sem pack.
+      }
     }
 
     if (Array.isArray(bundle) && bundle.length > 0) {
@@ -2987,7 +2993,7 @@ export function createAdminManualOrder(orderData) {
 
   if (isBundle && campaign?.bundle_items && campaign.bundle_items.length > 0) {
     const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
-    let parsedSelections = [];
+    let parsedSelections;
     try {
       parsedSelections =
         typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
