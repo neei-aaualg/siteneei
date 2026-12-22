@@ -41,7 +41,9 @@
   - Se configurada como `false` (ou `0`), a loja de teste e o preço de 0.50€ ficam totalmente desativados mesmo para administradores.
 - **`ADMIN_PASSWORD` (obrigatória):** Senha da equipa NEEI para o painel `/admin`. Sem esta variável o login devolve erro 500 — **não existe senha em branco por omissão**.
 - **`GEMINI_API_KEY` (obrigatória):** Chave da Google Gemini usada pelo backend em `/api/analyze` (Tutor Inteligente). Fica apenas no servidor (Coolify) — **nunca** é incluída no bundle do cliente.
-- Limites de taxa (`server.js`): `/api/admin/login` >5 pedidos/min, `/api/analyze` >30, `/api/admin/*` >60, restantes `/api/*` >120 (por IP).
+- Limites de taxa (`server/rateLimitPolicy.js`, janela deslizante por IP, resposta `429` com `Retry-After`): logins 5/min e 30/h, `/api/analyze` 30/min, criação de encomendas/inscrições/candidaturas 10/min e 100/h, consultas públicas de encomendas e confirmações de pagamento 30/min, staff do churrasco 300/min, `/api/admin/*` 120/min, restantes escritas `/api/*` 60/min e leituras 300/min, webhook Stripe 300/min. `/health` está isento.
+- **`TRUST_PROXY_HOPS`** (predefinido `1`, Coolify/Traefik): número de proxies de confiança à frente da app; o IP do cliente é lido a partir da direita do `X-Forwarded-For`. `0` (ou o legado `TRUST_PROXY=false`) ignora o cabeçalho.
+- **`SMTP_TLS_INSECURE`**: apenas para desenvolvimento; `true` desativa a verificação do certificado SMTP. Em produção o STARTTLS é obrigatório na porta 587.
 
 ## Verificação de Portas e Execução Local em Paralelo
 
