@@ -17,7 +17,7 @@ vi.mock('canvas-confetti', () => ({
 }));
 
 describe('Merch Packs / Bundles Feature', () => {
-  const mockAvailableProducts: ShopCampaign[] = [
+  const mockAvailableProducts = [
     {
       id: 'sweat-camp',
       title: 'Sweat Oficial NEEI',
@@ -42,11 +42,11 @@ describe('Merch Packs / Bundles Feature', () => {
       colors_available: ['Azul', 'Branco'],
       features: ['100% Algodão'],
     },
-  ];
+  ] as ShopCampaign[];
 
   describe('ShopProductModal - Pack / Bundle Configuration', () => {
     it('permite alternar para Pack / Conjunto e selecionar artigos com cálculo de poupança', () => {
-      let formState: ProductFormData = {
+      let formState = {
         title: 'Pack Sweat + T-Shirt',
         item_name: 'Pack Sweat + T-Shirt',
         description: 'Conjunto oficial',
@@ -66,7 +66,7 @@ describe('Merch Packs / Bundles Feature', () => {
           { campaign_id: 'sweat-camp', item_name: 'Sweat Oficial' },
           { campaign_id: 'tshirt-camp', item_name: 'T-Shirt Oficial' },
         ],
-      };
+      } as ProductFormData;
 
       const setProductForm = vi.fn((updater) => {
         if (typeof updater === 'function') {
@@ -114,7 +114,7 @@ describe('Merch Packs / Bundles Feature', () => {
 
   describe('ShopProductCatalog - Visualização de Packs', () => {
     it('apresenta badge de Pack e a lista das peças que o compõem', () => {
-      const packProduct: ShopCampaign = {
+      const packProduct = {
         id: 'pack-camp',
         title: 'Pack Informática',
         item_name: 'Pack Informática',
@@ -130,7 +130,7 @@ describe('Merch Packs / Bundles Feature', () => {
         sizes_available: [],
         colors_available: [],
         features: ['Poupança exclusiva'],
-      };
+      } as ShopCampaign;
 
       render(
         <ShopProductCatalog
@@ -151,7 +151,7 @@ describe('Merch Packs / Bundles Feature', () => {
 
   describe('ShopOrdersTable - Encomendas com Pack e Itens Individuais', () => {
     it('apresenta as seleções específicas de tamanho e cor de cada peça do pack', () => {
-      const mockOrder: ShopOrder = {
+      const mockOrder = {
         id: 'SW-PACK-001',
         campaign_id: 'pack-camp',
         item_name: 'Pack Informática',
@@ -162,14 +162,14 @@ describe('Merch Packs / Bundles Feature', () => {
         color: 'Sweat: Preto | T-Shirt: Branco',
         delivery_type: 'pickup',
         payment_status: 'paid',
-        order_status: 'ready',
+        order_status: 'ready_for_pickup',
         total_amount: 32.73,
         created_at: new Date().toISOString(),
         bundle_selections: [
           { campaign_id: 'sweat-camp', item_name: 'Sweat', size: 'L', color: 'Preto' },
           { campaign_id: 'tshirt-camp', item_name: 'T-Shirt', size: 'M', color: 'Branco' },
         ],
-      };
+      } as ShopOrder;
 
       render(
         <ShopOrdersTable
@@ -226,7 +226,7 @@ describe('Merch Packs / Bundles Feature', () => {
     it('renderiza os artigos do pack com seletores independentes de tamanho e cor e atualiza bundle_selections', async () => {
       const user = userEvent.setup();
 
-      const packProduct: ShopCampaign = {
+      const packProduct = {
         id: 'pack-camp',
         title: 'Pack Especial Aluno',
         item_name: 'Pack Especial',
@@ -239,7 +239,7 @@ describe('Merch Packs / Bundles Feature', () => {
           { campaign_id: 'sweat-camp', item_name: 'Sweat Oficial' },
           { campaign_id: 'tshirt-camp', item_name: 'T-Shirt Oficial' },
         ],
-      };
+      } as ShopCampaign;
 
       const allProducts = [...mockAvailableProducts, packProduct];
 
@@ -320,7 +320,7 @@ describe('Merch Packs / Bundles Feature', () => {
     it('permite escolher tamanho e cor específicos para cada peça do pack e envia bundle_selections', async () => {
       const user = userEvent.setup();
 
-      const packCampaign: ShopCampaign = {
+      const packCampaign = {
         id: 'pack-camp',
         title: 'Pack Sweat + T-Shirt Promocional',
         item_name: 'Pack Sweat + T-Shirt',
@@ -338,7 +338,7 @@ describe('Merch Packs / Bundles Feature', () => {
         features: ['Preço especial de conjunto'],
         allow_pickup: true,
         allow_shipping: true,
-      };
+      } as ShopCampaign;
 
       vi.spyOn(shopService, 'fetchShopCampaign').mockResolvedValue({
         campaign: packCampaign,
