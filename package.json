@@ -25,7 +25,7 @@
   "dependencies": {
     "@google/genai": "^1.30.0",
     "@stripe/react-stripe-js": "^6.10.0",
-    "@stripe/stripe-js": "^9.16.0",
+    "@stripe/stripe-js": "^10.5.1",
     "canvas-confetti": "^1.9.4",
     "html5-qrcode": "^2.3.8",
     "jszip": "^3.10.2",
