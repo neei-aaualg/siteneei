@@ -739,7 +739,7 @@ if (count === 0) {
       act.location,
       act.max_capacity,
       act.speaker,
-      act.open_soon ? 1 : 0,
+      0,
       now
     );
   }
@@ -810,8 +810,7 @@ export function hasReachedDate(dateStr, referenceDate = new Date()) {
  * Determina se uma atividade deve estar no estado 'ongoing' (a decorrer / inscrições abertas):
  * - Falso se já tiver passado mais de 1 dia após a realização do evento (deve ser 'completed')
  * - Verdadeiro se a data de abertura de inscrições já tiver sido atingida (registration_opens_at <= refDate)
- * - Verdadeiro se o evento ocorre na semana corrente
- * - Verdadeiro se a data do evento já tiver chegado (refDate >= eventDate)
+ * - Verdadeiro se o evento ocorre na semana corrente (inclui o próprio dia do evento)
  */
 export function shouldActivityBeOngoing(activity, referenceDate = new Date()) {
   if (!activity) return false;
@@ -827,17 +826,9 @@ export function shouldActivityBeOngoing(activity, referenceDate = new Date()) {
     return true;
   }
 
-  // 2. Data do evento na mesma semana
-  if (isDateInCurrentWeek(date, referenceDate)) {
-    return true;
-  }
-
-  // 3. Data do evento já chegou (e ainda não passou 1 dia)
-  if (hasReachedDate(date, referenceDate)) {
-    return true;
-  }
-
-  return false;
+  // 2. Data do evento na mesma semana (inclui o próprio dia do evento: se a data já chegou
+  //    e ainda não passou 1 dia, o evento é hoje e portanto está sempre na semana corrente)
+  return isDateInCurrentWeek(date, referenceDate);
 }
 
 /**
@@ -1488,99 +1479,130 @@ export function sortShopSizes(sizes) {
 /**
  * Formata um registo da tabela shop_campaigns para objeto padronizado
  */
+/* -------------------------------------------------------------------------
+   Normalização de campos JSON/imagens partilhada pelos produtos da loja
+   ------------------------------------------------------------------------- */
+
+/** Devolve o valor interpretado como JSON se for texto; `fallback` se inválido ou ausente. */
+function parseJsonField(value, fallback = undefined) {
+  if (typeof value !== 'string') return value ?? fallback;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+/** Serializa para guardar em BD, mantendo texto já serializado. */
+const serializeJsonField = (value) => (typeof value === 'string' ? value : JSON.stringify(value));
+const toFlag = (value) => (value ? 1 : 0);
+const isNonEmptyArray = (value) => Array.isArray(value) && value.length > 0;
+const trimmedList = (list) => list.map((v) => String(v).trim()).filter(Boolean);
+
+/** Caminhos locais relativos passam a absolutos ('/assets/x'); URLs externos mantêm-se. */
+function normalizeImagePath(value) {
+  const p = String(value).trim();
+  return p && !/^(https?:\/\/|\/)/.test(p) ? `/${p}` : p;
+}
+
+function normalizeSizesField(value) {
+  const parsed = parseJsonField(value);
+  return JSON.stringify(Array.isArray(parsed) ? sortShopSizes(parsed) : CANONICAL_SHOP_SIZES);
+}
+
+function normalizeColorsField(value) {
+  const parsed = parseJsonField(value);
+  return JSON.stringify(isNonEmptyArray(parsed) ? trimmedList(parsed) : ['Preto']);
+}
+
+function normalizeColorImagesField(value) {
+  const parsed = parseJsonField(value, {});
+  const normalized = {};
+  if (parsed && typeof parsed === 'object') {
+    for (const [color, pathVal] of Object.entries(parsed)) {
+      if (typeof pathVal === 'string' && pathVal.trim()) {
+        normalized[color] = normalizeImagePath(pathVal);
+      }
+    }
+  }
+  return JSON.stringify(normalized);
+}
+
+function defaultCampaignFeatures(allowShipping) {
+  return [
+    '80% Algodão cardado / 20% Poliéster (320g/m²)',
+    'Bordado de alta definição NEEI · Engenharia Informática',
+    'Corte unissexo confortável com cordões reforçados',
+    allowShipping ? 'Recolha no Campus de Gambelas ou Envio CTT' : 'Recolha no Campus de Gambelas',
+  ];
+}
+
+/**
+ * Valida as escolhas de tamanho/cor de cada artigo de um pack contra os artigos reais,
+ * usando a primeira opção disponível quando a escolha é inválida ou está em falta.
+ */
+function resolveBundleSelections(bundleItems, rawSelections, isTestingMode = false) {
+  const parsed = parseJsonField(rawSelections, []);
+  const userSelections = Array.isArray(parsed) ? parsed : [];
+
+  const selections = bundleItems.map((itemConfig) => {
+    const child = getShopCampaignById(itemConfig.campaign_id, isTestingMode);
+    const name = itemConfig.item_name || child?.item_name || child?.title || itemConfig.campaign_id;
+    const chosen = userSelections.find(
+      (s) => s.campaign_id === itemConfig.campaign_id || s.item_name === name
+    );
+    const wantedSize = chosen?.size ? String(chosen.size).toUpperCase().trim() : '';
+    const wantedColor = chosen?.color ? String(chosen.color).trim() : '';
+    const sizes = child?.sizes_available || [];
+    const colors = child?.colors_available || [];
+
+    const size =
+      sizes.length > 0 ? (sizes.includes(wantedSize) ? wantedSize : sizes[0]) : wantedSize || 'M';
+    const color =
+      colors.length > 0
+        ? colors.find((c) => c.toLowerCase() === wantedColor.toLowerCase()) || colors[0]
+        : wantedColor || 'Preto';
+
+    return { campaign_id: itemConfig.campaign_id, item_name: name, size, color };
+  });
+
+  return {
+    selections,
+    size: selections.map((s) => `${s.item_name}: ${s.size}`).join(' | '),
+    color: selections.map((s) => `${s.item_name}: ${s.color}`).join(' | '),
+  };
+}
+
 export function formatShopCampaignRow(row, isAdminPreview = false) {
   if (!row) return null;
-  let sizes = [...CANONICAL_SHOP_SIZES];
-  try {
-    const parsed =
-      typeof row.sizes_available === 'string'
-        ? JSON.parse(row.sizes_available)
-        : row.sizes_available;
-    if (Array.isArray(parsed)) {
-      sizes = sortShopSizes(parsed);
-    }
-  } catch (e) {
-    // fallback
-  }
 
-  let colors = ['Preto'];
-  if (row.colors_available) {
-    try {
-      const parsed =
-        typeof row.colors_available === 'string'
-          ? JSON.parse(row.colors_available)
-          : row.colors_available;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        colors = parsed.map((c) => String(c).trim()).filter(Boolean);
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
+  const parsedSizes = parseJsonField(row.sizes_available);
+  const sizes = Array.isArray(parsedSizes) ? sortShopSizes(parsedSizes) : [...CANONICAL_SHOP_SIZES];
 
-  let colorImages = {};
-  if (row.color_images) {
-    try {
-      const parsed =
-        typeof row.color_images === 'string' ? JSON.parse(row.color_images) : row.color_images;
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        colorImages = parsed;
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
+  const parsedColors = parseJsonField(row.colors_available);
+  const listedColors = Array.isArray(parsedColors) ? trimmedList(parsedColors) : [];
+  const colors = listedColors.length > 0 ? listedColors : ['Preto'];
 
-  let sizeGuide = null;
-  if (row.size_guide) {
-    try {
-      const parsed =
-        typeof row.size_guide === 'string' ? JSON.parse(row.size_guide) : row.size_guide;
-      if (parsed && typeof parsed === 'object') {
-        sizeGuide = parsed;
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
+  const parsedImages = parseJsonField(row.color_images);
+  const colorImages =
+    parsedImages && typeof parsedImages === 'object' && !Array.isArray(parsedImages)
+      ? parsedImages
+      : {};
+
+  const parsedGuide = parseJsonField(row.size_guide);
+  let sizeGuide = parsedGuide && typeof parsedGuide === 'object' ? parsedGuide : null;
   if (!sizeGuide && (row.category === 'Vestuário' || !row.category)) {
     sizeGuide = DEFAULT_SHOP_SIZE_GUIDE;
   }
 
-  let features = [
-    '80% Algodão cardado / 20% Poliéster (320g/m²)',
-    'Bordado de alta definição NEEI · Engenharia Informática',
-    'Corte unissexo confortável com cordões reforçados',
-    row.allow_shipping
-      ? 'Recolha no Campus de Gambelas ou Envio CTT'
-      : 'Recolha no Campus de Gambelas',
-  ];
-  if (row.features) {
-    try {
-      const parsed = typeof row.features === 'string' ? JSON.parse(row.features) : row.features;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        features = parsed.map((f) => String(f).trim()).filter(Boolean);
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
+  const parsedFeatures = parseJsonField(row.features);
+  const features = isNonEmptyArray(parsedFeatures)
+    ? trimmedList(parsedFeatures)
+    : defaultCampaignFeatures(row.allow_shipping);
 
-  let bundleItems = [];
-  if (row.bundle_items) {
-    try {
-      const parsed =
-        typeof row.bundle_items === 'string' ? JSON.parse(row.bundle_items) : row.bundle_items;
-      if (Array.isArray(parsed)) {
-        bundleItems = parsed;
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
-  const isBundle = Boolean(
-    row.is_bundle || (bundleItems && bundleItems.length > 0) || row.category === 'Pack'
-  );
+  const parsedBundle = parseJsonField(row.bundle_items);
+  const bundleItems = Array.isArray(parsedBundle) ? parsedBundle : [];
+  const isBundle = Boolean(row.is_bundle || bundleItems.length > 0 || row.category === 'Pack');
 
   const isSweatsAvailable = isSweatsAvailableEnv();
   const isTestShopAllowed = isShowTestShopEnv();
@@ -1678,91 +1700,27 @@ export function createShopCampaign(data) {
   const item_name = (data.item_name || title).trim();
   const item_price = Number(data.item_price) >= 0 ? Number(data.item_price) : 25.0;
   const shipping_fee = Number(data.shipping_fee) >= 0 ? Number(data.shipping_fee) : 3.5;
-  let image_url = (data.image_url || '').trim();
-  if (
-    image_url &&
-    !image_url.startsWith('http://') &&
-    !image_url.startsWith('https://') &&
-    !image_url.startsWith('/')
-  ) {
-    image_url = `/${image_url}`;
-  }
+  const image_url = normalizeImagePath(data.image_url || '');
   const deadline_date =
     data.deadline_date || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
-  const is_active = data.is_active !== undefined ? (data.is_active ? 1 : 0) : 1;
-  const allow_pickup = data.allow_pickup !== undefined ? (data.allow_pickup ? 1 : 0) : 1;
-  const allow_shipping = data.allow_shipping !== undefined ? (data.allow_shipping ? 1 : 0) : 1;
+  const is_active = toFlag(data.is_active ?? true);
+  const allow_pickup = toFlag(data.allow_pickup ?? true);
+  const allow_shipping = toFlag(data.allow_shipping ?? true);
   const pickup_location =
     data.pickup_location || 'Gabinete do NEEI (Sala 0.18, Edifício 1, Campus de Gambelas)';
-  const sizes_available = JSON.stringify(
-    Array.isArray(data.sizes_available)
-      ? sortShopSizes(data.sizes_available)
-      : data.sizes_available
-        ? sortShopSizes(
-            typeof data.sizes_available === 'string'
-              ? JSON.parse(data.sizes_available)
-              : data.sizes_available
-          )
-        : CANONICAL_SHOP_SIZES
-  );
+  const sizes_available = normalizeSizesField(data.sizes_available);
   const category = (data.category || 'Vestuário').trim();
-  const colors_available = JSON.stringify(
-    Array.isArray(data.colors_available) && data.colors_available.length > 0
-      ? data.colors_available.map((c) => String(c).trim()).filter(Boolean)
-      : ['Preto']
-  );
-  let rawColorImages = data.color_images || {};
-  if (typeof rawColorImages === 'string') {
-    try {
-      rawColorImages = JSON.parse(rawColorImages);
-    } catch {
-      rawColorImages = {};
-    }
+  const colors_available = normalizeColorsField(data.colors_available);
+  const color_images = normalizeColorImagesField(data.color_images);
+  let size_guide = null;
+  if (data.size_guide) {
+    size_guide = serializeJsonField(data.size_guide);
+  } else if (category === 'Vestuário') {
+    size_guide = JSON.stringify(DEFAULT_SHOP_SIZE_GUIDE);
   }
-  const normalizedColorImages = {};
-  if (rawColorImages && typeof rawColorImages === 'object') {
-    for (const [col, pathVal] of Object.entries(rawColorImages)) {
-      if (typeof pathVal === 'string' && pathVal.trim()) {
-        let p = pathVal.trim();
-        if (!p.startsWith('http') && !p.startsWith('/')) p = `/${p}`;
-        normalizedColorImages[col] = p;
-      }
-    }
-  }
-  const color_images = JSON.stringify(normalizedColorImages);
-  const size_guide = data.size_guide
-    ? typeof data.size_guide === 'string'
-      ? data.size_guide
-      : JSON.stringify(data.size_guide)
-    : category === 'Vestuário'
-      ? JSON.stringify(DEFAULT_SHOP_SIZE_GUIDE)
-      : null;
-  const features =
-    data.features !== undefined
-      ? Array.isArray(data.features)
-        ? JSON.stringify(data.features)
-        : data.features
-      : JSON.stringify([
-          '80% Algodão cardado / 20% Poliéster (320g/m²)',
-          'Bordado de alta definição NEEI · Engenharia Informática',
-          'Corte unissexo confortável com cordões reforçados',
-          allow_shipping
-            ? 'Recolha no Campus de Gambelas ou Envio CTT'
-            : 'Recolha no Campus de Gambelas',
-        ]);
-  const is_bundle =
-    data.is_bundle !== undefined
-      ? data.is_bundle
-        ? 1
-        : 0
-      : Array.isArray(data.bundle_items) && data.bundle_items.length > 0
-        ? 1
-        : 0;
-  const bundle_items = data.bundle_items
-    ? typeof data.bundle_items === 'string'
-      ? data.bundle_items
-      : JSON.stringify(data.bundle_items)
-    : JSON.stringify([]);
+  const features = serializeJsonField(data.features ?? defaultCampaignFeatures(allow_shipping));
+  const is_bundle = toFlag(data.is_bundle ?? isNonEmptyArray(data.bundle_items));
+  const bundle_items = serializeJsonField(data.bundle_items || []);
   const display_order = Number(data.display_order ?? data.priority ?? 0) || 0;
 
   db.prepare(
@@ -1811,131 +1769,52 @@ export function updateShopCampaign(id, data) {
     throw new Error('Produto ou campanha não encontrado');
   }
 
-  const title = data.title !== undefined ? data.title : current.title;
-  const description = data.description !== undefined ? data.description : current.description;
-  const item_name = data.item_name !== undefined ? data.item_name : current.item_name;
-  const item_price = data.item_price !== undefined ? Number(data.item_price) : current.item_price;
-  const shipping_fee =
-    data.shipping_fee !== undefined ? Number(data.shipping_fee) : current.shipping_fee;
-  let image_url = data.image_url !== undefined ? data.image_url : current.image_url;
-  if (typeof image_url === 'string') {
-    image_url = image_url.trim();
-    if (
-      image_url &&
-      !image_url.startsWith('http://') &&
-      !image_url.startsWith('https://') &&
-      !image_url.startsWith('/')
-    ) {
-      image_url = `/${image_url}`;
-    }
-  }
-  const deadline_date =
-    data.deadline_date !== undefined ? data.deadline_date : current.deadline_date;
-  const is_active = data.is_active !== undefined ? (data.is_active ? 1 : 0) : current.is_active;
-  const allow_pickup =
-    data.allow_pickup !== undefined ? (data.allow_pickup ? 1 : 0) : current.allow_pickup;
-  const allow_shipping =
-    data.allow_shipping !== undefined ? (data.allow_shipping ? 1 : 0) : current.allow_shipping;
-  const pickup_location =
-    data.pickup_location !== undefined ? data.pickup_location : current.pickup_location;
-  let sizes_available = current.sizes_available;
-  if (data.sizes_available !== undefined) {
-    try {
-      const parsed = Array.isArray(data.sizes_available)
-        ? data.sizes_available
-        : typeof data.sizes_available === 'string'
-          ? JSON.parse(data.sizes_available)
-          : data.sizes_available;
-      sizes_available = JSON.stringify(sortShopSizes(parsed));
-    } catch {
-      sizes_available = JSON.stringify(CANONICAL_SHOP_SIZES);
-    }
-  }
+  const has = (key) => data[key] !== undefined;
+  const pick = (key) => (has(key) ? data[key] : current[key]);
 
-  let colors_available = current.colors_available;
-  if (data.colors_available !== undefined) {
-    try {
-      const parsed = Array.isArray(data.colors_available)
-        ? data.colors_available
-        : typeof data.colors_available === 'string'
-          ? JSON.parse(data.colors_available)
-          : data.colors_available;
-      colors_available = JSON.stringify(
-        Array.isArray(parsed) && parsed.length > 0
-          ? parsed.map((c) => String(c).trim()).filter(Boolean)
-          : ['Preto']
-      );
-    } catch {
-      colors_available = JSON.stringify(['Preto']);
-    }
-  }
-
-  let color_images = current.color_images;
-  if (data.color_images !== undefined) {
-    let parsedImages = data.color_images;
-    if (typeof parsedImages === 'string') {
-      try {
-        parsedImages = JSON.parse(parsedImages);
-      } catch {
-        parsedImages = {};
-      }
-    }
-    const normalizedMap = {};
-    if (parsedImages && typeof parsedImages === 'object') {
-      for (const [col, pathVal] of Object.entries(parsedImages)) {
-        if (typeof pathVal === 'string' && pathVal.trim()) {
-          let p = pathVal.trim();
-          if (!p.startsWith('http') && !p.startsWith('/')) p = `/${p}`;
-          normalizedMap[col] = p;
-        }
-      }
-    }
-    color_images = JSON.stringify(normalizedMap);
-  }
-
+  const title = pick('title');
+  const description = pick('description');
+  const item_name = pick('item_name');
+  const item_price = Number(pick('item_price'));
+  const shipping_fee = Number(pick('shipping_fee'));
+  const image_url = normalizeImagePath(pick('image_url') ?? '');
+  const deadline_date = pick('deadline_date');
+  const is_active = has('is_active') ? toFlag(data.is_active) : current.is_active;
+  const allow_pickup = has('allow_pickup') ? toFlag(data.allow_pickup) : current.allow_pickup;
+  const allow_shipping = has('allow_shipping')
+    ? toFlag(data.allow_shipping)
+    : current.allow_shipping;
+  const pickup_location = pick('pickup_location');
+  const sizes_available = has('sizes_available')
+    ? normalizeSizesField(data.sizes_available)
+    : current.sizes_available;
+  const colors_available = has('colors_available')
+    ? normalizeColorsField(data.colors_available)
+    : current.colors_available;
+  const color_images = has('color_images')
+    ? normalizeColorImagesField(data.color_images)
+    : current.color_images;
   let size_guide = current.size_guide;
-  if (data.size_guide !== undefined) {
-    size_guide = data.size_guide
-      ? typeof data.size_guide === 'string'
-        ? data.size_guide
-        : JSON.stringify(data.size_guide)
-      : null;
+  if (has('size_guide')) {
+    size_guide = data.size_guide ? serializeJsonField(data.size_guide) : null;
   }
-
-  const features =
-    data.features !== undefined
-      ? Array.isArray(data.features)
-        ? JSON.stringify(data.features)
-        : data.features
-      : current.features;
-  const is_bundle =
-    data.is_bundle !== undefined
-      ? data.is_bundle
-        ? 1
-        : 0
-      : data.bundle_items !== undefined
-        ? Array.isArray(data.bundle_items) && data.bundle_items.length > 0
-          ? 1
-          : 0
-        : current.is_bundle;
-  const bundle_items =
-    data.bundle_items !== undefined
-      ? typeof data.bundle_items === 'string'
-        ? data.bundle_items
-        : JSON.stringify(data.bundle_items)
-      : current.bundle_items;
-  const category =
-    data.category !== undefined
-      ? data.category.trim()
-      : is_bundle
-        ? 'Pack'
-        : current.category || 'Vestuário';
-  const display_order =
-    data.display_order !== undefined
-      ? Number(data.display_order) || 0
-      : data.priority !== undefined
-        ? Number(data.priority) || 0
-        : Number(current.display_order) || 0;
+  const features = has('features') ? serializeJsonField(data.features) : current.features;
+  let is_bundle = current.is_bundle;
+  if (has('is_bundle')) {
+    is_bundle = toFlag(data.is_bundle);
+  } else if (has('bundle_items')) {
+    is_bundle = toFlag(isNonEmptyArray(data.bundle_items));
+  }
+  const bundle_items = has('bundle_items')
+    ? serializeJsonField(data.bundle_items)
+    : current.bundle_items;
+  let category = current.category || 'Vestuário';
+  if (has('category')) {
+    category = String(data.category).trim();
+  } else if (is_bundle) {
+    category = 'Pack';
+  }
+  const display_order = Number(data.display_order ?? data.priority ?? current.display_order) || 0;
 
   const stmt = db.prepare(`
     UPDATE shop_campaigns SET
@@ -2003,18 +1882,16 @@ export function calculatePaymentFee(subtotal) {
 export const pendingOrdersCache = new Map();
 export const PENDING_ORDER_TTL_MS = 2 * 60 * 60 * 1000; // 2 horas
 
-const pendingCleanupTimer = setInterval(
-  () => {
-    const now = Date.now();
-    for (const [id, order] of pendingOrdersCache.entries()) {
-      if (order.createdAtMs && now - order.createdAtMs > PENDING_ORDER_TTL_MS) {
-        pendingOrdersCache.delete(id);
-      }
+/** Remove da cache as encomendas pendentes com mais de PENDING_ORDER_TTL_MS. */
+export function purgeExpiredPendingOrders(now = Date.now()) {
+  for (const [id, order] of pendingOrdersCache.entries()) {
+    if (now - order.createdAtMs > PENDING_ORDER_TTL_MS) {
+      pendingOrdersCache.delete(id);
     }
-  },
-  15 * 60 * 1000
-);
-if (typeof pendingCleanupTimer.unref === 'function') pendingCleanupTimer.unref();
+  }
+}
+
+setInterval(purgeExpiredPendingOrders, 15 * 60 * 1000).unref();
 
 // Registo em memória de eventos de webhook processados para evitar repetições (Deduplication)
 export const processedWebhookEvents = new Map();
@@ -2110,78 +1987,17 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
   let bundleSelections = null;
 
   if (isBundle && campaign.bundle_items && campaign.bundle_items.length > 0) {
-    const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
-    let parsedSelections;
-    try {
-      parsedSelections =
-        typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
-    } catch {
-      parsedSelections = [];
-    }
-
-    const validatedSelections = [];
-    const sizeSummaries = [];
-    const colorSummaries = [];
-
-    for (const itemConfig of campaign.bundle_items) {
-      const childCampaign = getShopCampaignById(itemConfig.campaign_id, isTestingMode);
-      const childName =
-        itemConfig.item_name ||
-        (childCampaign ? childCampaign.item_name || childCampaign.title : itemConfig.campaign_id);
-
-      const userSel = Array.isArray(parsedSelections)
-        ? parsedSelections.find(
-            (s) => s.campaign_id === itemConfig.campaign_id || s.item_name === childName
-          )
-        : null;
-
-      let itemSize =
-        (userSel && userSel.size ? String(userSel.size).toUpperCase().trim() : '') ||
-        (childCampaign && childCampaign.sizes_available?.[0]) ||
-        'M';
-      let itemColor =
-        (userSel && userSel.color ? String(userSel.color).trim() : '') ||
-        (childCampaign && childCampaign.colors_available?.[0]) ||
-        'Preto';
-
-      if (
-        childCampaign &&
-        childCampaign.sizes_available &&
-        childCampaign.sizes_available.length > 0
-      ) {
-        if (!childCampaign.sizes_available.includes(itemSize)) {
-          itemSize = childCampaign.sizes_available[0];
-        }
-      }
-
-      if (
-        childCampaign &&
-        childCampaign.colors_available &&
-        childCampaign.colors_available.length > 0
-      ) {
-        const matched = childCampaign.colors_available.find(
-          (c) => c.toLowerCase() === itemColor.toLowerCase()
-        );
-        itemColor = matched || childCampaign.colors_available[0];
-      }
-
-      validatedSelections.push({
-        campaign_id: itemConfig.campaign_id,
-        item_name: childName,
-        size: itemSize,
-        color: itemColor,
-      });
-
-      sizeSummaries.push(`${childName}: ${itemSize}`);
-      colorSummaries.push(`${childName}: ${itemColor}`);
-    }
-
-    bundleSelections = validatedSelections;
-    size = sizeSummaries.join(' | ') || (orderData.size ? String(orderData.size) : 'Pack');
-    color = colorSummaries.join(' | ') || (orderData.color ? String(orderData.color) : 'Pack');
+    const resolved = resolveBundleSelections(
+      campaign.bundle_items,
+      orderData.bundle_selections || orderData.bundleSelections,
+      isTestingMode
+    );
+    bundleSelections = resolved.selections;
+    size = resolved.size;
+    color = resolved.color;
   } else {
     // Validação do tamanho
-    if (campaign.sizes_available && campaign.sizes_available.length > 0) {
+    if (campaign.sizes_available.length > 0) {
       if (!campaign.sizes_available.includes(size)) {
         if (orderData.size) {
           const err = new Error(
@@ -2190,19 +2006,16 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
           err.statusCode = 400;
           throw err;
         }
-        size = campaign.sizes_available[0] || 'M';
+        size = campaign.sizes_available[0];
       }
     } else {
       size = size || 'Único';
     }
 
     // Validação da cor
-    const availableColors =
-      Array.isArray(campaign.colors_available) && campaign.colors_available.length > 0
-        ? campaign.colors_available
-        : ['Preto'];
+    const availableColors = campaign.colors_available;
     if (!color) {
-      color = availableColors[0] || 'Preto';
+      color = availableColors[0];
     } else {
       const matched = availableColors.find((c) => c.toLowerCase() === color.toLowerCase());
       color = matched || color;
@@ -2333,7 +2146,7 @@ export function getPendingShopOrder(orderId) {
   if (!found) return null;
 
   // Verificação de expiração por TTL
-  if (found.createdAtMs && Date.now() - found.createdAtMs > PENDING_ORDER_TTL_MS) {
+  if (Date.now() - found.createdAtMs > PENDING_ORDER_TTL_MS) {
     pendingOrdersCache.delete(found.id);
     return null;
   }
@@ -2418,11 +2231,7 @@ export function recordPaidShopOrder(orderDataOrId, paymentRef = null, paidAt = n
     orderStatus,
     orderData.created_at || now,
     actualPaidAt,
-    orderData.bundle_selections
-      ? typeof orderData.bundle_selections === 'string'
-        ? orderData.bundle_selections
-        : JSON.stringify(orderData.bundle_selections)
-      : null
+    orderData.bundle_selections ? serializeJsonField(orderData.bundle_selections) : null
   );
 
   pendingOrdersCache.delete(orderData.id);
@@ -2466,7 +2275,7 @@ export function getShopOrderById(orderId) {
     shipping_city: row.shipping_city,
     item_price: Number(row.item_price),
     shipping_fee: Number(row.shipping_fee),
-    payment_fee: Number(row.payment_fee || 0),
+    payment_fee: Number(row.payment_fee),
     total_amount: Number(row.total_amount),
     payment_status: row.payment_status,
     payment_provider: row.payment_provider,
@@ -2478,11 +2287,7 @@ export function getShopOrderById(orderId) {
     moloni_status: row.moloni_status,
     is_admin_created: Boolean(row.is_admin_created),
     admin_notes: row.admin_notes || null,
-    bundle_selections: row.bundle_selections
-      ? typeof row.bundle_selections === 'string'
-        ? JSON.parse(row.bundle_selections)
-        : row.bundle_selections
-      : undefined,
+    bundle_selections: parseJsonField(row.bundle_selections),
     created_at: row.created_at,
     paid_at: row.paid_at,
   };
@@ -2536,19 +2341,6 @@ export function updateShopOrderEmailSent(orderId) {
   const now = new Date().toISOString();
   const stmt = db.prepare('UPDATE shop_orders SET email_sent = 1, email_sent_at = ? WHERE id = ?');
   stmt.run(now, orderId);
-}
-
-/**
- * Atualiza o status do Moloni
- */
-export function updateShopOrderMoloni(orderId, documentId, status) {
-  const stmt = db.prepare(`
-    UPDATE shop_orders SET
-      moloni_document_id = ?,
-      moloni_status = ?
-    WHERE id = ?
-  `);
-  stmt.run(documentId || null, status, orderId);
 }
 
 /**
@@ -2693,16 +2485,12 @@ export function getAllShopOrders(filters = {}) {
     item_name: row.item_name || 'Sweat Oficial Engenharia Informática',
     item_price: Number(row.item_price),
     shipping_fee: Number(row.shipping_fee),
-    payment_fee: Number(row.payment_fee || 0),
+    payment_fee: Number(row.payment_fee),
     total_amount: Number(row.total_amount),
     email_sent: Boolean(row.email_sent),
     is_admin_created: Boolean(row.is_admin_created),
     admin_notes: row.admin_notes || null,
-    bundle_selections: row.bundle_selections
-      ? typeof row.bundle_selections === 'string'
-        ? JSON.parse(row.bundle_selections)
-        : row.bundle_selections
-      : undefined,
+    bundle_selections: parseJsonField(row.bundle_selections),
   }));
 }
 
@@ -2738,11 +2526,7 @@ export function getShopSummaryStats() {
 
     // Contagem global de tamanhos
     if (cleanSize) {
-      if (sizeCounts[cleanSize] !== undefined) {
-        sizeCounts[cleanSize]++;
-      } else {
-        sizeCounts[cleanSize] = 1;
-      }
+      sizeCounts[cleanSize] = (sizeCounts[cleanSize] || 0) + 1;
     }
 
     // Contagem detalhada por produto individual
@@ -2763,11 +2547,7 @@ export function getShopSummaryStats() {
     prodEntry.totalUnits++;
 
     if (cleanSize) {
-      if (prodEntry.sizeCounts[cleanSize] !== undefined) {
-        prodEntry.sizeCounts[cleanSize]++;
-      } else {
-        prodEntry.sizeCounts[cleanSize] = 1;
-      }
+      prodEntry.sizeCounts[cleanSize] = (prodEntry.sizeCounts[cleanSize] || 0) + 1;
     }
 
     if (cleanColor) {
@@ -2789,19 +2569,9 @@ export function getShopSummaryStats() {
       pickupCount++;
     }
 
-    let bundle = [];
-    if (order.bundle_selections) {
-      try {
-        bundle =
-          typeof order.bundle_selections === 'string'
-            ? JSON.parse(order.bundle_selections)
-            : order.bundle_selections;
-      } catch {
-        // JSON inválido: tratar como encomenda sem pack.
-      }
-    }
+    const bundle = parseJsonField(order.bundle_selections, []);
 
-    if (Array.isArray(bundle) && bundle.length > 0) {
+    if (isNonEmptyArray(bundle)) {
       for (const bItem of bundle) {
         totalItems++;
         recordItem(bItem.item_name || order.item_name, bItem.size, bItem.color);
@@ -2860,63 +2630,41 @@ export function getFactoryExportData() {
 
   const rows = [];
   for (const o of paidOrders) {
-    let bundle = [];
-    if (o.bundle_selections) {
-      try {
-        bundle =
-          typeof o.bundle_selections === 'string'
-            ? JSON.parse(o.bundle_selections)
-            : o.bundle_selections;
-      } catch {
-        // JSON inválido: tratar como encomenda sem pack.
-      }
-    }
+    const isShipping = o.delivery_type === 'shipping';
+    const common = {
+      id: o.id,
+      aluno: o.student_name,
+      email: o.student_email,
+      telemovel: o.phone_number,
+      entrega: isShipping ? 'Envio CTT' : 'Recolha Gabinete NEEI',
+      morada_completa: isShipping
+        ? `${o.shipping_address || ''}, ${o.shipping_postal_code || ''} ${o.shipping_city || ''}`
+        : 'Gabinete NEEI',
+      nif: o.nif,
+      total_pago: `${Number(o.total_amount).toFixed(2)}€`,
+      data_pagamento: o.paid_at || o.created_at,
+      origem: o.is_admin_created ? 'Manual (Admin)' : 'Web',
+      notas: o.admin_notes || '',
+    };
 
-    if (Array.isArray(bundle) && bundle.length > 0) {
-      for (const item of bundle) {
-        rows.push({
-          id: o.id,
+    // Um pack gera uma linha por artigo para a fábrica
+    const bundle = parseJsonField(o.bundle_selections, []);
+    const items = isNonEmptyArray(bundle)
+      ? bundle.map((item) => ({
           artigo: item.item_name || o.item_name || 'Artigo',
           pack_origem: o.item_name || '',
-          aluno: o.student_name,
-          email: o.student_email,
-          telemovel: o.phone_number,
           tamanho: item.size || o.size,
           cor: item.color || o.color,
-          entrega: o.delivery_type === 'shipping' ? 'Envio CTT' : 'Recolha Gabinete NEEI',
-          morada_completa:
-            o.delivery_type === 'shipping'
-              ? `${o.shipping_address || ''}, ${o.shipping_postal_code || ''} ${o.shipping_city || ''}`
-              : 'Gabinete NEEI',
-          nif: o.nif,
-          total_pago: `${Number(o.total_amount).toFixed(2)}€`,
-          data_pagamento: o.paid_at || o.created_at,
-          origem: o.is_admin_created ? 'Manual (Admin)' : 'Web',
-          notas: o.admin_notes || '',
-        });
-      }
-    } else {
-      rows.push({
-        id: o.id,
-        artigo: o.item_name || 'Sweat Oficial Engenharia Informática',
-        pack_origem: '',
-        aluno: o.student_name,
-        email: o.student_email,
-        telemovel: o.phone_number,
-        tamanho: o.size,
-        cor: o.color,
-        entrega: o.delivery_type === 'shipping' ? 'Envio CTT' : 'Recolha Gabinete NEEI',
-        morada_completa:
-          o.delivery_type === 'shipping'
-            ? `${o.shipping_address || ''}, ${o.shipping_postal_code || ''} ${o.shipping_city || ''}`
-            : 'Gabinete NEEI',
-        nif: o.nif,
-        total_pago: `${Number(o.total_amount).toFixed(2)}€`,
-        data_pagamento: o.paid_at || o.created_at,
-        origem: o.is_admin_created ? 'Manual (Admin)' : 'Web',
-        notas: o.admin_notes || '',
-      });
-    }
+        }))
+      : [
+          {
+            artigo: o.item_name || 'Sweat Oficial Engenharia Informática',
+            pack_origem: '',
+            tamanho: o.size,
+            cor: o.color,
+          },
+        ];
+    for (const item of items) rows.push({ ...common, ...item });
   }
 
   return rows;
@@ -2970,75 +2718,13 @@ export function createAdminManualOrder(orderData) {
   let bundleSelections = null;
 
   if (isBundle && campaign?.bundle_items && campaign.bundle_items.length > 0) {
-    const rawSelections = orderData.bundle_selections || orderData.bundleSelections || [];
-    let parsedSelections;
-    try {
-      parsedSelections =
-        typeof rawSelections === 'string' ? JSON.parse(rawSelections) : rawSelections;
-    } catch {
-      parsedSelections = [];
-    }
-
-    const validatedSelections = [];
-    const sizeSummaries = [];
-    const colorSummaries = [];
-
-    for (const itemConfig of campaign.bundle_items) {
-      const childCampaign = getShopCampaignById(itemConfig.campaign_id);
-      const childName =
-        itemConfig.item_name ||
-        (childCampaign ? childCampaign.item_name || childCampaign.title : itemConfig.campaign_id);
-
-      const userSel = Array.isArray(parsedSelections)
-        ? parsedSelections.find(
-            (s) => s.campaign_id === itemConfig.campaign_id || s.item_name === childName
-          )
-        : null;
-
-      let itemSize =
-        (userSel && userSel.size ? String(userSel.size).toUpperCase().trim() : '') ||
-        (childCampaign && childCampaign.sizes_available?.[0]) ||
-        'M';
-      let itemColor =
-        (userSel && userSel.color ? String(userSel.color).trim() : '') ||
-        (childCampaign && childCampaign.colors_available?.[0]) ||
-        'Preto';
-
-      if (
-        childCampaign &&
-        childCampaign.sizes_available &&
-        childCampaign.sizes_available.length > 0
-      ) {
-        if (!childCampaign.sizes_available.includes(itemSize)) {
-          itemSize = childCampaign.sizes_available[0];
-        }
-      }
-
-      if (
-        childCampaign &&
-        childCampaign.colors_available &&
-        childCampaign.colors_available.length > 0
-      ) {
-        const matched = childCampaign.colors_available.find(
-          (c) => c.toLowerCase() === itemColor.toLowerCase()
-        );
-        itemColor = matched || childCampaign.colors_available[0];
-      }
-
-      validatedSelections.push({
-        campaign_id: itemConfig.campaign_id,
-        item_name: childName,
-        size: itemSize,
-        color: itemColor,
-      });
-
-      sizeSummaries.push(`${childName}: ${itemSize}`);
-      colorSummaries.push(`${childName}: ${itemColor}`);
-    }
-
-    bundleSelections = validatedSelections;
-    size = sizeSummaries.join(' | ') || (orderData.size ? String(orderData.size) : 'Pack');
-    color = colorSummaries.join(' | ') || (orderData.color ? String(orderData.color) : 'Pack');
+    const resolved = resolveBundleSelections(
+      campaign.bundle_items,
+      orderData.bundle_selections || orderData.bundleSelections
+    );
+    bundleSelections = resolved.selections;
+    size = resolved.size;
+    color = resolved.color;
   } else if (Array.isArray(orderData.bundle_selections) && orderData.bundle_selections.length > 0) {
     bundleSelections = orderData.bundle_selections;
     if (!size || size === 'M' || size === 'PACK') {
@@ -3134,11 +2820,7 @@ export function createAdminManualOrder(orderData) {
     createdAt,
     paidAt,
     adminNotes,
-    bundleSelections
-      ? typeof bundleSelections === 'string'
-        ? bundleSelections
-        : JSON.stringify(bundleSelections)
-      : null
+    bundleSelections ? serializeJsonField(bundleSelections) : null
   );
 
   return getShopOrderById(orderId);
@@ -3151,32 +2833,35 @@ export function createAdminManualOrder(orderData) {
 /**
  * Obtém todas as margens de lucro configuradas na base de dados
  */
+function formatProfitMarginRow(r) {
+  const pMin = Number(r.profit_min) || 0;
+  const pMax = Number(r.profit_max) || 0;
+  return {
+    id: r.id,
+    product_name: r.product_name,
+    sale_price: Number(r.sale_price) || 0,
+    cost_min: Number(r.cost_min) || 0,
+    cost_max: Number(r.cost_max) || 0,
+    sponsorship: Number(r.sponsorship) || 0,
+    profit_min: pMin,
+    profit_max: pMax,
+    profit: pMin === pMax ? pMin : Number(((pMin + pMax) / 2).toFixed(2)),
+    display_order: Number(r.display_order),
+    created_at: r.created_at,
+    updated_at: r.updated_at,
+  };
+}
+
+const selectProfitMargins = () =>
+  db
+    .prepare('SELECT * FROM shop_profit_margins ORDER BY display_order ASC, rowid ASC')
+    .all()
+    .map(formatProfitMarginRow);
+
 export function getShopProfitMargins() {
   try {
-    const rows = db
-      .prepare('SELECT * FROM shop_profit_margins ORDER BY display_order ASC, rowid ASC')
-      .all();
-    if (!rows || rows.length === 0) {
-      return syncProfitMarginsWithCampaigns();
-    }
-    return rows.map((r) => {
-      const pMin = Number(r.profit_min) || 0;
-      const pMax = Number(r.profit_max) || 0;
-      return {
-        id: r.id,
-        product_name: r.product_name,
-        sale_price: Number(r.sale_price) || 0,
-        cost_min: Number(r.cost_min) || 0,
-        cost_max: Number(r.cost_max) || 0,
-        sponsorship: Number(r.sponsorship || 0),
-        profit_min: pMin,
-        profit_max: pMax,
-        profit: pMin === pMax ? pMin : Number(((pMin + pMax) / 2).toFixed(2)),
-        display_order: Number(r.display_order || 0),
-        created_at: r.created_at,
-        updated_at: r.updated_at,
-      };
-    });
+    const margins = selectProfitMargins();
+    return margins.length > 0 ? margins : syncProfitMarginsWithCampaigns();
   } catch (err) {
     console.error('[DB] Erro ao ler margens de lucro:', err);
     return [];
@@ -3190,7 +2875,7 @@ export function getShopProfitMargins() {
 export function syncProfitMarginsWithCampaigns() {
   try {
     const campaigns = getAllShopCampaigns();
-    if (!campaigns || campaigns.length === 0) return [];
+    if (campaigns.length === 0) return [];
 
     const now = new Date().toISOString();
     const insertStmt = db.prepare(`
@@ -3211,22 +2896,7 @@ export function syncProfitMarginsWithCampaigns() {
       );
     });
 
-    const rows = db
-      .prepare('SELECT * FROM shop_profit_margins ORDER BY display_order ASC, rowid ASC')
-      .all();
-    return rows.map((r) => ({
-      id: r.id,
-      product_name: r.product_name,
-      sale_price: Number(r.sale_price) || 0,
-      cost_min: Number(r.cost_min) || 0,
-      cost_max: Number(r.cost_max) || 0,
-      sponsorship: Number(r.sponsorship || 0),
-      profit_min: Number(r.profit_min) || 0,
-      profit_max: Number(r.profit_max) || 0,
-      display_order: Number(r.display_order || 0),
-      created_at: r.created_at,
-      updated_at: r.updated_at,
-    }));
+    return selectProfitMargins();
   } catch (err) {
     console.error('[DB] Erro ao sincronizar margens com produtos:', err);
     return [];
@@ -3375,7 +3045,7 @@ export function matchOrderToProfitMargin(order, margins) {
     if (priceMatch) return priceMatch;
   }
 
-  return margins[0] || null;
+  return margins[0];
 }
 
 /**
@@ -3411,15 +3081,9 @@ export function calculateShopProfitSummary(orders, margins = null) {
     });
   });
 
-  let unmatchedCount = 0;
-
+  // Com margens definidas, cada encomenda corresponde sempre a uma delas (ver matchOrderToProfitMargin)
   for (const order of validOrders) {
-    const matchedMargin = matchOrderToProfitMargin(order, currentMargins);
-    if (matchedMargin && countsMap.has(matchedMargin.id)) {
-      countsMap.get(matchedMargin.id).units++;
-    } else {
-      unmatchedCount++;
-    }
+    countsMap.get(matchOrderToProfitMargin(order, currentMargins).id).units++;
   }
 
   let totalPaidUnits = 0;
@@ -3428,8 +3092,7 @@ export function calculateShopProfitSummary(orders, margins = null) {
   let totalProfitMax = 0;
 
   const items = currentMargins.map((m) => {
-    const entry = countsMap.get(m.id);
-    const units = entry ? entry.units : 0;
+    const { units } = countsMap.get(m.id);
     const salePrice = Number(m.sale_price) || 0;
     const costMin = Number(m.cost_min) || 0;
     const costMax = Number(m.cost_max) || 0;
@@ -3492,7 +3155,7 @@ export function calculateShopProfitSummary(orders, margins = null) {
     overallMarginMaxPct,
     overallMarginAvgPct,
     items,
-    unmatchedUnits: unmatchedCount,
+    unmatchedUnits: 0,
   };
 }
 
@@ -3543,7 +3206,7 @@ function generateChurrascoTicketCode() {
   for (let attempt = 0; attempt < 10; attempt++) {
     let code = 'CH-';
     for (let i = 0; i < 4; i++) {
-      code += chars[Math.floor(Math.random() * chars.length)];
+      code += chars[crypto.randomInt(chars.length)];
     }
     const existing = db.prepare('SELECT id FROM churrasco_orders WHERE ticket_code = ?').get(code);
     if (!existing) return code;
@@ -3577,15 +3240,9 @@ export function preparePendingChurrascoOrder(orderData) {
     throw err;
   }
 
-  let studentNumber = null;
-  const rawStudentNumber = orderData.student_number || orderData.studentNumber;
-  if (rawStudentNumber) {
-    try {
-      studentNumber = cleanStudentNumber(rawStudentNumber);
-    } catch {
-      studentNumber = String(rawStudentNumber).trim().toLowerCase();
-    }
-  }
+  const studentNumber = cleanStudentNumber(
+    String(orderData.student_number || orderData.studentNumber || '')
+  );
 
   const rawDrink = (orderData.drink_preference || orderData.drinkPreference || 'Cerveja').trim();
   const validDrinks = ['Cerveja', 'Refrigerante', 'Água', 'À escolha no bar'];
@@ -3869,40 +3526,39 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
   }
 
   const quantity = Number(order.quantity) || 1;
-  const maxBifanas = quantity * 1;
-  const maxDrinks = quantity * 2;
+  const served = {
+    bifana: Number(order.bifanas_served) || 0,
+    drink: Number(order.drinks_served) || 0,
+  };
+  const limits = {
+    bifana: { max: quantity, soldOut: 'Todas as bifanas deste passe já foram servidas.' },
+    drink: { max: quantity * 2, soldOut: 'Todas as bebidas deste passe já foram servidas.' },
+  };
 
-  let bifanasServed = Number(order.bifanas_served) || 0;
-  let drinksServed = Number(order.drinks_served) || 0;
-
-  if (item === 'bifana') {
-    if (action === 'serve') {
-      if (bifanasServed >= maxBifanas) {
-        const err = new Error('Todas as bifanas deste passe já foram servidas.');
-        err.statusCode = 400;
-        throw err;
-      }
-      bifanasServed += 1;
-    } else if (action === 'undo') {
-      bifanasServed = Math.max(0, bifanasServed - 1);
-    }
-  } else if (item === 'drink') {
-    if (action === 'serve') {
-      if (drinksServed >= maxDrinks) {
-        const err = new Error('Todas as bebidas deste passe já foram servidas.');
-        err.statusCode = 400;
-        throw err;
-      }
-      drinksServed += 1;
-    } else if (action === 'undo') {
-      drinksServed = Math.max(0, drinksServed - 1);
-    }
-  } else {
+  const limit = limits[item];
+  if (!limit) {
     const err = new Error("Item inválido. Utilize 'bifana' ou 'drink'.");
     err.statusCode = 400;
     throw err;
   }
 
+  if (action === 'serve') {
+    if (served[item] >= limit.max) {
+      const err = new Error(limit.soldOut);
+      err.statusCode = 400;
+      throw err;
+    }
+    served[item] += 1;
+  } else if (action === 'undo') {
+    served[item] = Math.max(0, served[item] - 1);
+  } else {
+    const err = new Error("Ação inválida. Utilize 'serve' ou 'undo'.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const bifanasServed = served.bifana;
+  const drinksServed = served.drink;
   const checkIn = bifanasServed > 0 || drinksServed > 0 ? 1 : 0;
   const now = new Date().toISOString();
   const checkInAt = checkIn ? order.check_in_at || now : null;
@@ -3921,11 +3577,11 @@ export function serveChurrascoItem(orderId, item, action = 'serve', staffName = 
   // Regista log com o nome do voluntário/staff que efetuou a operação
   addChurrascoLog({
     orderId,
-    ticketCode: order.ticket_code || order.ticketCode,
-    studentName: order.student_name || order.studentName,
+    ticketCode: order.ticket_code,
+    studentName: order.student_name,
     itemType: item,
     action,
-    staffName: staffName || 'Staff',
+    staffName,
   });
 
   return getChurrascoOrderById(orderId);
