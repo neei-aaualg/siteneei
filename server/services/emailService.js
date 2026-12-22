@@ -38,6 +38,8 @@ export function getTransporter() {
       host,
       port,
       secure: port === 465,
+      // Sem 465 (TLS implícito), exige STARTTLS: falha em vez de enviar credenciais em claro
+      requireTLS: port !== 465,
       auth: { user, pass },
       tls: {
         // Verifica o certificado do servidor SMTP (evita MITM sobre as credenciais).

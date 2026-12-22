@@ -89,6 +89,7 @@ describe('getTransporter', () => {
       host: 'smtp.office365.com',
       port: 587,
       secure: false,
+      requireTLS: true,
       auth: { user: 'neei@aaualg.pt', pass: 'segredo' },
       tls: { rejectUnauthorized: true },
     });
@@ -100,6 +101,7 @@ describe('getTransporter', () => {
     configureSmtp({ SMTP_PORT: '465', SMTP_TLS_INSECURE: 'true' });
     const t = email.getTransporter();
     expect(t.options.secure).toBe(true);
+    expect(t.options.requireTLS).toBe(false);
     expect(t.options.tls.rejectUnauthorized).toBe(false);
   });
 
