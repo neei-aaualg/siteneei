@@ -31,3 +31,6 @@ dist-ssr
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Test coverage
+coverage

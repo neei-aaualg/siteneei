@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['build/**', 'dist/**', 'node_modules/**', 'public/**', 'package-lock.json'],
+    ignores: ['build/**', 'dist/**', 'coverage/**', 'node_modules/**', 'public/**', 'package-lock.json'],
   },
   {
     files: ['**/*.{ts,tsx,js,jsx}'],

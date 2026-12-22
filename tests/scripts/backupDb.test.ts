@@ -3,14 +3,14 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createBackup } from '../scripts/backup-db.js';
+import { createBackup } from '../../scripts/backup-db.js';
 import { DatabaseSync } from 'node:sqlite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 describe('SQLite Backup & Integrity (createBackup)', () => {
-  const tempDir = path.resolve(__dirname, '../data/test-backup-tmp');
+  const tempDir = path.resolve(__dirname, '../../data/test-backup-tmp');
   const tempDbPath = path.join(tempDir, 'test-source.db');
   const tempTargetPath = path.join(tempDir, 'test-target.db');
 
