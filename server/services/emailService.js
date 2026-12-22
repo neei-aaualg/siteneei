@@ -7,6 +7,18 @@ function cleanEnvVal(val) {
     .replace(/^['"]|['"]$/g, '');
 }
 
+/**
+ * Escapa texto para inclusão segura em HTML (dados introduzidos pelos clientes).
+ */
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 let transporter = null;
 let cachedConfigKey = null;
 
@@ -28,7 +40,9 @@ export function getTransporter() {
       secure: port === 465,
       auth: { user, pass },
       tls: {
-        rejectUnauthorized: false, // Permite certificados institucionais / STARTTLS com segurança
+        // Verifica o certificado do servidor SMTP (evita MITM sobre as credenciais).
+        // Só para servidores com certificado próprio: SMTP_TLS_INSECURE=true.
+        rejectUnauthorized: cleanEnvVal(process.env.SMTP_TLS_INSECURE) !== 'true',
       },
     });
     cachedConfigKey = currentKey;
@@ -99,7 +113,7 @@ export async function sendOrderConfirmationEmail(order) {
   }
 
   const cleanName = (order.student_name || 'Estudante').trim();
-  const cleanEmail = (order.student_email || '').trim().toLowerCase();
+  const cleanEmail = String(order.student_email).trim().toLowerCase();
   const isShipping = order.delivery_type === 'shipping';
 
   const addressLine = order.shipping_address || 'Morada não especificada';
@@ -166,6 +180,16 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
 ============================================================
 `.trim();
 
+  // Todos os dados vindos do cliente são escapados antes de entrar no HTML
+  const safe = {
+    name: escapeHtml(cleanName),
+    itemName: escapeHtml(itemName),
+    orderId: escapeHtml(order.id),
+    size: escapeHtml(orderSize),
+    color: escapeHtml(orderColor),
+    deliveryText: escapeHtml(deliveryText),
+  };
+
   const bundleHtmlDetails = hasBundle
     ? `
       <div style="margin-top: 4px; font-size: 11px; color: #475569; text-align: right; line-height: 1.5;">
@@ -173,8 +197,8 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
           .map(
             (b) => `
           <div>
-            <strong>${b.item_name}:</strong> 
-            <span style="background-color: #0284c7; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">${b.size}</span> · ${b.color}
+            <strong>${escapeHtml(b.item_name)}:</strong> 
+            <span style="background-color: #0284c7; color: #ffffff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 800;">${escapeHtml(b.size)}</span> · ${escapeHtml(b.color)}
           </div>
         `
           )
@@ -231,27 +255,27 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
               </table>
 
               <h1 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 12px 0;">
-                Olá, ${cleanName}!
+                Olá, ${safe.name}!
               </h1>
 
               <p style="font-size: 15px; line-height: 1.6; color: #334155; margin: 0 0 24px 0;">
-                Muito obrigado pela tua compra! O teu pagamento foi recebido com sucesso e o teu artigo <strong style="color: #0f172a;">${itemName}</strong> já está reservado no sistema.
+                Muito obrigado pela tua compra! O teu pagamento foi recebido com sucesso e o teu artigo <strong style="color: #0f172a;">${safe.itemName}</strong> já está reservado no sistema.
               </p>
 
               <!-- Tabela Resumo do Pedido -->
               <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f8fafc" style="width: 100%; background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Nº de Encomenda:</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #0284c7; font-weight: 800; font-family: monospace; text-align: right; border-bottom: 1px solid #e2e8f0;">${order.id}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #0284c7; font-weight: 800; font-family: monospace; text-align: right; border-bottom: 1px solid #e2e8f0;">${safe.orderId}</td>
                 </tr>
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Artigo:</td>
-                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${itemName}</td>
+                  <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">${safe.itemName}</td>
                 </tr>
                 <tr>
                   <td style="padding: 12px 16px; font-size: 13px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0;">Tamanho / Cor:</td>
                   <td style="padding: 12px 16px; font-size: 13px; color: #0f172a; font-weight: 700; text-align: right; border-bottom: 1px solid #e2e8f0;">
-                    <span style="background-color: #0284c7; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 800;">${orderSize}</span> · ${orderColor}
+                    <span style="background-color: #0284c7; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 800;">${safe.size}</span> · ${safe.color}
                     ${bundleHtmlDetails}
                   </td>
                 </tr>
@@ -288,7 +312,7 @@ Núcleo de Estudantes de Engenharia Informática da AAUAlg
                       📦 Modalidade de Entrega Escolhida
                     </div>
                     <div style="font-size: 13px; line-height: 1.5; color: #134e4a; font-weight: 700; margin-bottom: 8px;">
-                      ${deliveryText}
+                      ${safe.deliveryText}
                     </div>
                     <div style="font-size: 12.5px; line-height: 1.5; color: #042f2e;">
                       Assim que o lote de confeção estiver pronto, enviaremos nova notificação por email e através do nosso Instagram com os horários de recolha no Gabinete do NEEI ou com o código de envio registado dos CTT.
