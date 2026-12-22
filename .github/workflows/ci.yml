@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NODE_VERSION: '22'
+  NODE_VERSION: '26'
   # O lockfile é gerido com npm 11 (npm 9/10 removem os campos "libc").
   NPM_VERSION: '11'
 

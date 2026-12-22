@@ -31,6 +31,9 @@ const ALLOWED_LICENSES = new Set([
   'LGPL-3.0-or-later',
   'MIT',
   'MIT-0',
+  // Copyleft fraco ao nível do ficheiro: sem obrigações ao usar o pacote sem o modificar
+  // (ex.: lightningcss, usado pelo Vite 8 apenas no build).
+  'MPL-2.0',
   'Python-2.0',
   'Unlicense',
   'Zlib',
