@@ -53,6 +53,7 @@ function mockRes() {
     headersSent: false,
     writeHead(status, headers) {
       this.status = status;
+      this.statusCode = status;
       this.headers = headers;
       this.headersSent = true;
     },
@@ -561,6 +562,37 @@ describe('POST /api/webhooks/stripe', () => {
     expect(
       (await call('POST', '/api/webhooks/stripe', { headers: {}, rawBody: '{}' })).body
     ).toEqual({ received: true });
+  });
+
+  it('só marca o evento como processado quando o processamento tem sucesso', async () => {
+    const p = pendingOrder();
+    const amount = Math.round(p.total_amount * 100);
+    // Primeira entrega falha (montante errado): a Stripe vai reenviar o mesmo evento
+    const fail = await webhook(
+      'payment_intent.succeeded',
+      piEvent(p, { amount_received: 1 }),
+      'evt_retry'
+    );
+    expect(fail.status).toBe(400);
+    const retry = await webhook(
+      'payment_intent.succeeded',
+      piEvent(p, { amount_received: amount }),
+      'evt_retry'
+    );
+    expect(retry.body).toEqual({ received: true });
+    expect(db.getShopOrderById(p.id).payment_status).toBe('paid');
+    // Depois do sucesso, novas entregas são deduplicadas
+    expect(
+      (await webhook('payment_intent.succeeded', piEvent(p), 'evt_retry')).body.deduplicated
+    ).toBe(true);
+  });
+
+  it('desmarca o evento quando o processamento lança uma exceção', async () => {
+    const p = pendingOrder();
+    db.db.exec('DROP TABLE shop_orders');
+    const r = await webhook('payment_intent.succeeded', piEvent(p), 'evt_crash');
+    expect(r.status).toBe(500);
+    expect(db.isWebhookEventProcessed('evt_crash')).toBe(false);
   });
 
   describe('payment_intent.succeeded', () => {

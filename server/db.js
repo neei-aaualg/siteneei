@@ -2071,6 +2071,10 @@ export function isWebhookEventProcessed(eventId) {
   return true;
 }
 
+export function unmarkWebhookEventProcessed(eventId) {
+  processedWebhookEvents.delete(String(eventId));
+}
+
 export function markWebhookEventProcessed(eventId) {
   if (!eventId) return;
   if (processedWebhookEvents.size > 10_000) {
@@ -2095,6 +2099,22 @@ export function getShopOrderByPaymentRef(paymentRef) {
  * Valida e prepara uma encomenda pendente de pagamento em memória.
  * NÃO insere na tabela shop_orders até o pagamento ser confirmado.
  */
+// Sem caracteres ambíguos (0/O, 1/I/L); 256 é múltiplo de 32, logo a distribuição é uniforme
+const ORDER_ID_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+/**
+ * Gera um identificador de encomenda legível (SW-AAAA-XXXXXX) com ~30 bits de entropia,
+ * garantindo que não colide com encomendas guardadas ou pendentes.
+ */
+export function generateShopOrderId(year) {
+  let orderId;
+  do {
+    const suffix = Array.from(crypto.randomBytes(6), (b) => ORDER_ID_ALPHABET[b % 32]).join('');
+    orderId = `SW-${year}-${suffix}`;
+  } while (getShopOrderById(orderId) || getPendingShopOrder(orderId));
+  return orderId;
+}
+
 export function preparePendingShopOrder(orderData, isAdminPreview = false) {
   const isSweatsAvailable = isSweatsAvailableEnv();
   const isTestShopAllowed = isShowTestShopEnv();
@@ -2287,11 +2307,8 @@ export function preparePendingShopOrder(orderData, isAdminPreview = false) {
   // NIF (opcional, por omissão Consumidor Final)
   const nif = (orderData.nif || '').replace(/\s+/g, '') || 'Consumidor Final';
 
-  // Geração de ID human-readable
-  const randomSuffix = crypto.randomInt(1000, 9999);
   const now = new Date();
-  const year = now.getFullYear();
-  const orderId = `SW-${year}-${randomSuffix}`;
+  const orderId = generateShopOrderId(now.getFullYear());
   const createdAt = now.toISOString();
 
   const pendingOrder = {

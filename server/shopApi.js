@@ -30,6 +30,7 @@ import {
   pendingOrdersCache,
   isWebhookEventProcessed,
   markWebhookEventProcessed,
+  unmarkWebhookEventProcessed,
   createAdminManualOrder,
   getShopProfitMargins,
   saveShopProfitMargins,
@@ -402,7 +403,9 @@ async function handleStripeWebhook(req, res) {
 
   console.log(`[STRIPE WEBHOOK] Evento recebido: ${event.type} (ID: ${event.id})`);
 
-  // Deduplicação de eventos (prevenção contra replay)
+  // Deduplicação de eventos (prevenção contra replay). O evento é marcado antes do
+  // processamento (bloqueia entregas concorrentes) e desmarcado se falhar, para que o
+  // reenvio automático da Stripe possa voltar a processá-lo.
   if (event.id) {
     if (isWebhookEventProcessed(event.id)) {
       console.log(`[STRIPE WEBHOOK] Evento já processado (deduplicated): ${event.id}`);
@@ -411,6 +414,17 @@ async function handleStripeWebhook(req, res) {
     markWebhookEventProcessed(event.id);
   }
 
+  let succeeded = false;
+  try {
+    const result = await dispatchStripeEvent(res, event);
+    succeeded = res.statusCode < 300;
+    return result;
+  } finally {
+    if (event.id && !succeeded) unmarkWebhookEventProcessed(event.id);
+  }
+}
+
+async function dispatchStripeEvent(res, event) {
   const obj = event.data?.object || {};
 
   if (event.type === 'payment_intent.succeeded') {

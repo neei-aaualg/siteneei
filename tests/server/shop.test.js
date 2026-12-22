@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 let tmpDir;
 let db;
@@ -52,6 +53,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('Loja NEEI - Identificadores de encomenda', () => {
+  it('gera identificadores difíceis de adivinhar e sem colisões com encomendas existentes', () => {
+    const ids = new Set();
+    for (let i = 0; i < 200; i++) {
+      ids.add(
+        db.preparePendingShopOrder({
+          student_name: 'Joana Teste',
+          student_email: 'joana@ualg.pt',
+          phone_number: '912345678',
+          size: 'M',
+          delivery_type: 'pickup',
+        }).id
+      );
+    }
+    expect(ids.size).toBe(200);
+    for (const id of ids) expect(id).toMatch(/^SW-\d{4}-[2-9A-HJ-NP-Z]{6}$/);
+  });
+
+  it('volta a sortear quando o identificador já existe', () => {
+    const existing = db.createShopOrder(
+      {
+        student_name: 'Joana Teste',
+        student_email: 'joana@ualg.pt',
+        phone_number: '912345678',
+        size: 'M',
+        delivery_type: 'pickup',
+      },
+      false,
+      { saveToDb: true }
+    );
+    const suffix = existing.id.split('-')[2];
+    const bytesFor = (text) =>
+      Buffer.from([...text].map((ch) => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(ch)));
+    const spy = vi
+      .spyOn(crypto, 'randomBytes')
+      .mockReturnValueOnce(bytesFor(suffix))
+      .mockReturnValueOnce(bytesFor('ZZZZZZ'));
+    expect(db.generateShopOrderId(Number(existing.id.split('-')[1]))).toMatch(/-ZZZZZZ$/);
+    spy.mockRestore();
+  });
+});
+
 describe('Loja NEEI - Base de Dados & Pré-encomendas', () => {
   it('inicializa a campanha de pré-encomenda das sweats por omissão', () => {
     const campaign = db.getActiveShopCampaign();
@@ -74,7 +117,7 @@ describe('Loja NEEI - Base de Dados & Pré-encomendas', () => {
     });
 
     expect(order).toBeTruthy();
-    expect(order.id).toMatch(/^SW-\d{4}-\d{4}$/);
+    expect(order.id).toMatch(/^SW-\d{4}-[2-9A-HJ-NP-Z]{6}$/);
     expect(order.item_price).toBe(25.0);
     expect(order.shipping_fee).toBe(0);
     expect(order.payment_fee).toBe(0.63);
@@ -1268,23 +1311,26 @@ describe('Segurança da Gateway de Pagamento & Webhooks (Issue #4)', () => {
     let statusCode = 200;
     let headers = {};
     let body = null;
-    return {
-      res: {
-        writeHead: (code, h) => {
-          statusCode = code;
-          if (h) Object.assign(headers, h);
-        },
-        setHeader: (k, v) => {
-          headers[k] = v;
-        },
-        end: (data) => {
-          try {
-            body = typeof data === 'string' ? JSON.parse(data) : data;
-          } catch {
-            body = data;
-          }
-        },
+    const res = {
+      statusCode,
+      writeHead: (code, h) => {
+        statusCode = code;
+        res.statusCode = code;
+        if (h) Object.assign(headers, h);
       },
+      setHeader: (k, v) => {
+        headers[k] = v;
+      },
+      end: (data) => {
+        try {
+          body = typeof data === 'string' ? JSON.parse(data) : data;
+        } catch {
+          body = data;
+        }
+      },
+    };
+    return {
+      res,
       getStatusCode: () => statusCode,
       getBody: () => body,
     };
