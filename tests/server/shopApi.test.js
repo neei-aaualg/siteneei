@@ -1032,14 +1032,10 @@ describe('rotas de administração da loja', () => {
   it('erros ao criar produto devolvem 400', async () => {
     const r = await call('POST', '/api/admin/shop/products', {
       headers: admin(),
-      body: {
-        title: 'X',
-        item_price: 1,
-        sizes_available: 'invalido',
-        image_url: 'javascript:alert(1)',
-      },
+      body: { id: 'camp-sweat-ei-2026', title: 'Duplicado' },
     });
-    expect([201, 400]).toContain(r.status);
+    expect(r.status).toBe(400);
+    expect(r.body.error).toMatch(/UNIQUE|constraint/i);
   });
 
   it('estatísticas e margens de lucro', async () => {

@@ -181,10 +181,13 @@ describe('migrações de esquemas antigos', () => {
       'c1',
       'assets/neei-logo.png',
       JSON.stringify({
+        Azul: 'https://cdn/x.png',
         Preto: 'assets/tshirt_LEI_preto.jpeg',
         Branco: '/assets/neei-logo1.png',
-        Azul: 'https://cdn/x.png',
         Vazio: '',
+        Svg: '/assets/icone.svg',
+        Jpg: '/assets/foto.jpg',
+        Jpeg: '/assets/foto.jpeg',
       })
     );
     insertLegacyCampaign(raw, 'c2', 'assets/tshirt_LEI_branco.jpeg', '{json invalido');
@@ -197,10 +200,13 @@ describe('migrações de esquemas antigos', () => {
       db.db.prepare('SELECT image_url, color_images FROM shop_campaigns WHERE id = ?').get(id);
     expect(row('c1').image_url).toBe('/assets/neei-logo.webp');
     expect(JSON.parse(row('c1').color_images)).toEqual({
+      Azul: 'https://cdn/x.png',
       Preto: '/assets/tshirt_LEI_preto.png',
       Branco: '/assets/neei-logo1.webp',
-      Azul: 'https://cdn/x.png',
       Vazio: '',
+      Svg: '/assets/icone.svg',
+      Jpg: '/assets/foto.jpg',
+      Jpeg: '/assets/foto.jpeg',
     });
     expect(row('c2')).toEqual({
       image_url: '/assets/tshirt_LEI_branco.png',
