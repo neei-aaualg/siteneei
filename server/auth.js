@@ -8,6 +8,15 @@ const activeSessions = new Map();
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 /**
+ * Compara duas strings em tempo constante (independente do comprimento).
+ */
+export function safeEqual(a, b) {
+  const digestA = crypto.createHash('sha256').update(String(a)).digest();
+  const digestB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
+/**
  * Valida a senha da equipa e gera um token de sessão
  */
 export function authenticateAdmin(password) {
@@ -24,14 +33,9 @@ export function authenticateAdmin(password) {
     throw err;
   }
 
-  // Comparação segura contra timing attacks
-  const inputBuffer = Buffer.from(password.trim());
-  const expectedBuffer = Buffer.from(ADMIN_PASSWORD.trim());
-
-  let isMatch = false;
-  if (inputBuffer.length === expectedBuffer.length) {
-    isMatch = crypto.timingSafeEqual(inputBuffer, expectedBuffer);
-  }
+  // Comparação em tempo constante: os digests têm sempre 32 bytes, pelo que nem o
+  // comprimento da senha é revelado por diferenças de tempo.
+  const isMatch = safeEqual(password.trim(), ADMIN_PASSWORD.trim());
 
   if (!isMatch) {
     const err = new Error('Senha de equipa incorreta');

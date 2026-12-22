@@ -111,4 +111,26 @@ describe('server/auth', () => {
     vi.setSystemTime(new Date('2026-01-08T00:00:01Z'));
     expect(auth.verifyAdminToken({ headers: { authorization: `Bearer ${token}` } })).toBe(false);
   });
+
+  it('remove sessões expiradas quando é feito um novo login', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    const { token: old } = auth.authenticateAdmin('senha-teste-123');
+    vi.setSystemTime(new Date('2026-01-09T00:00:00Z'));
+    const { token: fresh } = auth.authenticateAdmin('senha-teste-123');
+    // Recuar o relógio: a sessão antiga já não existe (foi limpa), a nova continua válida
+    vi.setSystemTime(new Date('2026-01-01T00:00:01Z'));
+    expect(auth.verifyAdminTokenString(old)).toBe(false);
+    expect(auth.verifyAdminTokenString(fresh)).toBe(true);
+  });
+
+  it('revokeSession ignora tokens vazios', () => {
+    expect(() => auth.revokeSession('')).not.toThrow();
+    expect(() => auth.revokeSession(undefined)).not.toThrow();
+  });
+
+  it('compara senhas de comprimentos diferentes sem lançar exceção', () => {
+    expect(() => auth.authenticateAdmin('x')).toThrow(/incorreta/);
+    expect(() => auth.authenticateAdmin('senha-teste-123-mais-longa')).toThrow(/incorreta/);
+  });
 });
