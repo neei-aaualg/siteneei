@@ -92,12 +92,17 @@ jobs:
       - run: npm install -g npm@${{ env.NPM_VERSION }}
       # Dependências de produção: falha em vulnerabilidades altas ou críticas.
       - run: npm audit --omit=dev --audit-level=high
-      # Garante que os pacotes instalados correspondem às assinaturas do registo.
-      - run: npm ci --ignore-scripts && npm audit signatures
+      # Todas as dependências (incluindo desenvolvimento): falha apenas em vulnerabilidades críticas.
+      # Nota: `npm audit signatures` não é usado porque o registo devolve 404 para atestações
+      # anunciadas de alguns pacotes (ex.: whatwg-url@17.1.1), o que falha sem haver problema.
+      - run: npm audit --audit-level=critical
 
+  # Requer o dependency graph ativo (Settings → Advanced Security → Dependency graph).
+  # Depois de o ativar, criar a variável de repositório DEPENDENCY_REVIEW_ENABLED=true
+  # (Settings → Secrets and variables → Actions → Variables) para ligar este job.
   dependency-review:
     name: Revisão de dependências
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
