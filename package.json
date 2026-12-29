@@ -30,7 +30,7 @@
     "html5-qrcode": "^2.3.9",
     "jszip": "^3.10.2",
     "lucide-react": "^1.95.0",
-    "nodemailer": "^10.0.10",
+    "nodemailer": "^11.4.0",
     "qr-code-styling": "^1.9.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
